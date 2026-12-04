@@ -10,6 +10,16 @@ updates:
     schedule:
       interval: monthly
     open-pull-requests-limit: 5
+    # 1.1 stays on Spring Boot 4.1 (decided 2026-12-03). Spring AI and Spring Modulith keep their current minors with it:
+    # their minors arrived together with Boot 4.2, and Modulith 2.2 added an abstract method to FailedEventPublications.
+    # Patch updates still come. Remove these entries when the move to Boot 4.2 is planned after 1.1.
+    ignore:
+      - dependency-name: "org.springframework.boot:*"
+        update-types: ["version-update:semver-minor"]
+      - dependency-name: "org.springframework.ai:*"
+        update-types: ["version-update:semver-minor"]
+      - dependency-name: "org.springframework.modulith:*"
+        update-types: ["version-update:semver-minor"]
     groups:
       # Plugins and compile-time checks: they change how DDK is built, not what applications get
       build-tools:
