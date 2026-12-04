@@ -81,11 +81,9 @@ DDK has one version number, but its modules are not equally proven. Each one has
 | Archetypes (three and four layers) | Verified | Generated projects are built and tested in CI | |
 | `ddk-mall` | Verified, as a reference | MySQL, Redis, RocketMQ, Elasticsearch | Simulated payment channel; demo users in the `secure` profile |
 
-## Next release: 1.1
+## Latest release: 1.1
 
-**Goal: what happens after a failure, and tenants carried all the way through.** Everything here is an addition: new types, properties and optional rules, so it fits a minor release. Planned on 2026-11-13 after the review that followed 1.0; the order is the order of work.
-
-Already on `main`: page sorts limited to the columns of the PO, the consume failure gauge no longer stuck after a rebalance, and the installer taking releases from Maven Central.
+[1.1.0](https://github.com/poppycoderr/domain-driven-kit/releases/tag/v1.1.0), released on 2026-12-04. **Goal: what happens after a failure, and tenants carried all the way through.** Everything is an addition: new types, properties and optional rules, off by default where they change behavior, so upgrading from 1.0.x only changes the version. Since 1.0, breaking changes come only in a major release, as [COMPATIBILITY.md](./COMPATIBILITY.md) describes; what 1.0 froze is in the [freeze checklist](./COMPATIBILITY.md#10-freeze-checklist).
 
 - [x] **A way out for failing messages.** A limit on retries in orderly consumption, with a handler for what happens after it: keep waiting (the default) or park the message and move on. A limit on resubmitting failed publications. `IntegrationEventConsumer` is frozen, so the extension point comes as default methods
 - [x] **Tenants all the way through.** Cache keys and the keys of `@Idempotent` and `@RateLimit` can include the tenant, off by default because key formats are part of the compatibility contract. `ddk-example-inventory` gets a tenant profile and a smoke path for it
@@ -95,18 +93,7 @@ Already on `main`: page sorts limited to the columns of the PO, the consume fail
 - [x] **The tracer starter leaves preview.** A test that exports to an OTLP collector container in CI, the condition that COMPATIBILITY.md sets. The MCP starter stays a preview until the Spring AI support for the 2026-07-28 MCP revision settles; SUPPORT.md will name the MCP version CI uses
 - [x] **Outside use.** Before 1.1 is released, at least one project outside this repository has run on 1.0.x and left a trial report. The maintainer starts one from the archetype; two design articles (the generation and token protocol of projections, and the defaults that fail where the mistake is made). The two articles are written; the trial report was waived by the maintainer on 2026-12-04 for lack of time, and the archetype was instead checked by an upgrade rehearsal of a 1.0.1 project, side by side and rolled back, on MySQL
 
-Guardrails (context isolation rules, aggregate-level rules, a domain catalog) are planned for 1.2. An evaluation set for coding agents can run alongside 1.1, since it changes no library code.
-
-## Latest release: 1.0
-
-[1.0.0](https://github.com/poppycoderr/domain-driven-kit/releases/tag/v1.0.0), released on 2026-11-13. **Goal: freeze only what has been verified.** The contract in [COMPATIBILITY.md](./COMPATIBILITY.md) holds from now on: breaking changes only in a major release. What 1.0 froze, what stays a preview and what was decided for it is in the [freeze checklist](./COMPATIBILITY.md#10-freeze-checklist).
-
-- [x] The verified core API and the support matrix above frozen; strict semantic versioning from now on. The MCP and tracer starters and the projection SPI stay previews
-- [x] Before the freeze, in 1.0.0-RC1: `ddk-seata-starter` removed, `ObjectMapper` renamed to `BeanMapper`, `EnumMapper` rejecting unknown values, `Operator` a final class
-- [x] A public candidate: 1.0.0-RC1 on Maven Central from 2026-11-11. The maintainer ended its period on 2026-11-13 without an outside trial, since DDK has few users so far and no published code changed after it
-- [x] Context semantics on virtual threads: operator, trace, lock ordering, cancellation and pool reuse, not only "it starts"
-- [x] GraalVM support declared per module, starting with a minimal example, instead of all starters at once: verified in CI with `ddk-example-user`, and with `ddk-example-inventory` for the Redis-backed starters, projections and the publication registry; listed in [SUPPORT.md](./SUPPORT.md#graalvm-native-images)
-- [x] Known limits, rollback paths and maintenance responsibility written down: [SUPPORT.md](./SUPPORT.md), and a rollback section per release in the upgrade guide
+Guardrails (context isolation rules, aggregate-level rules, a domain catalog) are planned for 1.2.
 
 ## Candidate pool
 
@@ -138,6 +125,7 @@ No order and no dates. An item moves into a release when there is a concrete nee
 | 0.11 | Contracts before the freeze: data and wire formats and the platform policy in COMPATIBILITY.md, fixtures of released data, an asserted upgrade and rollback rehearsal, a draft of the 1.0 freeze checklist |
 | 0.12 | Decisions before the freeze: 503 `REQUEST_CANCELLED` for cancelled requests, the DB starter verified on real databases and the Seata starter deprecated, sampled publication metrics, native images for the Redis-backed starters, an optional wiring rule in ArchGuard, a 30-second start and common errors for every starter |
 | 1.0 | The freeze: the verified API, configuration, data formats and platform under strict semantic versioning; the Seata starter removed, `BeanMapper`, `EnumMapper` rejecting unknown values, a final `Operator` |
+| 1.1 | Failures and tenants: a way out for messages and publications that keep failing, tenant-scoped cache, idempotency and rate-limit keys, an expiry index for the processed message table, dashboards and alert rules, the tracer starter out of preview, reproducible builds, an evaluation set for coding agents |
 
 ## Non-goals
 

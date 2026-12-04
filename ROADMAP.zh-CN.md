@@ -81,11 +81,9 @@ DDK 只有一个版本号，但各模块经受的验证并不一样。每个模�
 | Archetype（三层、四层） | 已验证 | 生成的项目在 CI 里构建和测试 | |
 | `ddk-mall` | 已验证，作为参考实现 | MySQL、Redis、RocketMQ、Elasticsearch | 支付渠道是模拟的；`secure` profile 用演示用户 |
 
-## 下一个版本：1.1
+## 最新版本：1.1
 
-**目标：失败之后怎么办，以及租户贯通到底。** 全部是新增：新的类型、配置项和可选规则，符合次版本的规则。2026-11-13 在 1.0 之后的复评基础上规划；下面的顺序就是做的顺序。
-
-已经在 `main` 上的：分页排序只接受 PO 的列；重平衡后消费失败指标不再停在旧值；安装脚本从中央仓库获取发布版本。
+[1.1.0](https://github.com/poppycoderr/domain-driven-kit/releases/tag/v1.1.0) 于 2026-12-04 发布。**目标：失败之后怎么办，以及租户贯通到底。** 全部是新增：新的类型、配置项和可选规则，改变行为的默认关闭，所以从 1.0.x 升级只改版本号。1.0 起破坏性变更只出现在主版本，见 [COMPATIBILITY.zh-CN.md](./COMPATIBILITY.zh-CN.md)；1.0 冻结了什么，见[冻结清单](./COMPATIBILITY.zh-CN.md#10-冻结清单)。
 
 - [x] **失败消息的出口。** 顺序消费的最大重试次数，以及超过之后的处理：继续等待（默认），或者搁置这条消息、放行后面的。失败发布的重投上限。`IntegrationEventConsumer` 已经冻结，扩展点以默认方法的形式加入
 - [x] **租户贯通。** 缓存的 key，以及 `@Idempotent`、`@RateLimit` 的 key 可以带上租户，默认关闭，因为 key 格式属于兼容性契约。`ddk-example-inventory` 加一个租户 profile 和对应的冒烟路径
@@ -95,18 +93,7 @@ DDK 只有一个版本号，但各模块经受的验证并不一样。每个模�
 - [x] **tracer starter 转正。** CI 里加一个导出到 OTLP 收集器容器的测试，这是 COMPATIBILITY.zh-CN.md 定的条件。MCP starter 继续是预览，等 Spring AI 对 2026-07-28 那次 MCP 修订的支持稳定；SUPPORT.zh-CN.md 会写明 CI 用的 MCP 版本
 - [x] **仓库外的使用。** 1.1 发布之前，至少有一个本仓库之外的项目在 1.0.x 上跑过，并留下一份试用报告。维护者先用 archetype 起一个项目；两篇设计文章（投影的代次与令牌协议、「用错就当场报错」的默认值）。两篇文章已写好；试用报告由维护者在 2026-12-04 因没有时间豁免，改由一次升级演练检验：用 1.0.1 生成的项目，在 MySQL 上与 1.1 并行运行后回退
 
-护栏方向（上下文隔离规则、聚合级规则、领域目录）计划放在 1.2。代理评测集不改库代码，可以和 1.1 并行做。
-
-## 最新版本：1.0
-
-[1.0.0](https://github.com/poppycoderr/domain-driven-kit/releases/tag/v1.0.0) 于 2026-11-13 发布。**目标：只冻结经过验证的部分。** 从此 [COMPATIBILITY.zh-CN.md](./COMPATIBILITY.zh-CN.md) 里的契约生效：破坏性变更只出现在主版本。1.0 冻结了什么、哪些仍是预览、为此作了哪些决定，见[冻结清单](./COMPATIBILITY.zh-CN.md#10-冻结清单)。
-
-- [x] 冻结经过验证的核心 API 和上面的支持矩阵，此后严格遵守语义化版本。MCP starter、tracer starter 和投影 SPI 仍是预览
-- [x] 冻结之前在 1.0.0-RC1 里完成：移除 `ddk-seata-starter`，`ObjectMapper` 改名为 `BeanMapper`，`EnumMapper` 拒绝未知值，`Operator` 改为 final 类
-- [x] 公开候选：1.0.0-RC1 于 2026-11-11 发布到中央仓库。2026-11-13 维护者提前结束候选期，没有外部试用：DDK 目前用户少，RC1 之后发布的代码也没有变化
-- [x] 虚拟线程上的上下文语义：操作者、链路、加锁顺序、取消、线程池复用，而不只是「能启动」
-- [x] GraalVM 按模块声明支持，从一个最小示例开始，不要求所有 starter 一起支持：CI 用 `ddk-example-user` 验证，依赖 Redis 的 starter、投影和发布登记用 `ddk-example-inventory` 验证，清单见 [SUPPORT.zh-CN.md](./SUPPORT.zh-CN.md#graalvm-原生镜像)
-- [x] 写清已知限制、回滚路径和维护责任：[SUPPORT.zh-CN.md](./SUPPORT.zh-CN.md)，以及升级指南里每个版本的回退一节
+护栏方向（上下文隔离规则、聚合级规则、领域目录）计划放在 1.2。
 
 ## 候选池
 
@@ -138,6 +125,7 @@ DDK 只有一个版本号，但各模块经受的验证并不一样。每个模�
 | 0.11 | 冻结前的契约：COMPATIBILITY 里的数据与传输格式和平台政策、已发布数据的 fixture、带断言的升级与回退演练、1.0 冻结清单草案 |
 | 0.12 | 冻结前的决定：被取消的请求返回 503 `REQUEST_CANCELLED`，DB starter 在真实数据库上验证、Seata starter 弃用，事件指标后台采样，依赖 Redis 的 starter 支持原生镜像，ArchGuard 的可选装配规则，每个 starter 的 30 秒上手和常见错误 |
 | 1.0 | 冻结：经过验证的 API、配置、数据格式和平台遵守严格的语义化版本；移除 Seata starter，`BeanMapper`，`EnumMapper` 拒绝未知值，`Operator` 改为 final 类 |
+| 1.1 | 失败与租户：一直失败的消息和发布有了出口，缓存、防重和限流的 key 可以带上租户，去重表的到期索引，运维看板和告警规则，tracer starter 转正，可复现构建，编码代理评测集 |
 
 ## 明确不做
 
