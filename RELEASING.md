@@ -81,7 +81,7 @@ python3 scripts/check-bom.py
 mvn -B -ntp install -Parchetype-it,release
 ```
 
-`set-release-version.sh` is the same script the release workflow runs. Besides the version, it sets `project.build.outputTimestamp` to the commit time of the tag, which every jar entry takes as its time, so this build and the one behind the GitHub Release produce the same files. Build with JDK 21 like the workflow; CI rebuilds every change and compares the files, so a plugin that stops being reproducible fails there first.
+`set-release-version.sh` is the same script the release workflow runs. Besides the version, it sets `project.build.outputTimestamp` to the commit time of the tag, which every jar entry takes as its time, so this build and the one behind the GitHub Release produce the same files. Build with JDK 21.0.9, the patch release that `release.yml` pins; `java -version` must show it. The class and source jars come out the same from any JDK 21 vendor and patch release, but the javadoc jars carry the jQuery UI that the JDK bundles, which changes between patch releases (21.0.8 bundles 1.13.2, 21.0.9 bundles 1.14.1), so with another patch release the checksum check after publishing fails for every javadoc jar. When moving to a newer patch release, change it here and in `release.yml` together. CI rebuilds every change and compares the files, so a plugin that stops being reproducible fails there first.
 
 Then sign and upload. The `central` profile signs with BouncyCastle, so no `gpg` binary is needed, and with `bestPractices` it reads the key and passphrase only from these two environment variables:
 
