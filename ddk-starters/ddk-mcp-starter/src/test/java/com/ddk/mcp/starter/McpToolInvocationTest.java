@@ -48,6 +48,13 @@ class McpToolInvocationTest {
     }
 
     @Test
+    void negotiatesTheProtocolVersionThatSupportMdNames() {
+        try (McpSyncClient other = McpClient.sync(HttpClientStreamableHttpTransport.builder("http://localhost:" + port).build()).build()) {
+            assertThat(other.initialize().protocolVersion()).isEqualTo("2025-11-25");
+        }
+    }
+
+    @Test
     void successfulCallReturnsTheToolResult() {
         McpSchema.CallToolResult result = call("create_order", Map.of("name", "coffee"));
 
