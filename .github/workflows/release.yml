@@ -18,7 +18,7 @@ jobs:
       # 固定到补丁版本：javadoc 会把 JDK 自带的 jQuery UI 打进 javadoc jar，补丁版本不同，这些 jar 就和维护者发往 Central 的不一致。
       # 改这个版本时同时改 RELEASING.md 里的那一行
       - name: Set up JDK 21
-        uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           java-version: '21.0.9'
           distribution: 'temurin'
