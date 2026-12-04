@@ -13,6 +13,10 @@ DDK follows [Semantic Versioning](https://semver.org/) with the usual 0.x caveat
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-04
+
+What happens after a failure, and tenants carried all the way through. Everything is an addition and off by default where it changes behavior: a way out for messages and publications that keep failing, tenant-scoped cache, idempotency and rate-limit keys, an expiry index and batched cleanup for the processed message table, a Grafana dashboard and alert rules, `ddk.web.not-found-as-404`, and reproducible builds, so the files on Maven Central match the GitHub Release byte for byte. The tracer starter leaves preview; the MCP starter stays one. Two fixes change a response: a constraint on a controller parameter now gives `VALIDATION_ERROR`, and a page sorted by a field that is no column of the PO gives 400 `VALIDATION_ERROR` instead of 500. The [upgrade guide](https://domaindrivenkit.com/ddk/upgrade) lists both and how to roll back; 1.0.x and 1.1 can run side by side on the same database. The outside trial the roadmap asked for before 1.1 was waived by the maintainer, as recorded in the roadmap.
+
 ### Added
 
 - A way out for a RocketMQ message that always fails. With `ddk.event.rocketmq.consumer.max-attempts`, a message that fails that many times in a consumer group goes to the application's `UndeliverableEventHandler`, with its headers, its body as received and the last exception. If the handler returns, the message counts as consumed and an orderly queue moves on; if it throws, the message is retried as before. Setting a limit without a handler fails at startup, because DDK never drops a message on its own. The default, 0, keeps the old behavior: an orderly queue waits until the message succeeds
@@ -388,7 +392,8 @@ The first release: the DDD foundation on a Spring Boot 4.1 baseline.
 Starter implementation classes live in `com.ddk.<starter>.starter.internal` packages and are not public API: `CacheInvalidationListener`, `CacheInvalidationMessage`, `RedisCacheInvalidationPublisher`, `MicrometerCacheMetrics`, `JitteredTtlFunction`, `SpringDomainEventPublisher` and `TraceIdResponseFilter`. Generated projects check this with `DDK_INTERNALS_MUST_NOT_BE_USED`.
 - The springdoc dependency from `ddk-web-starter`; add it in the application when API docs are needed
 
-[Unreleased]: https://github.com/poppycoderr/domain-driven-kit/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/poppycoderr/domain-driven-kit/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/poppycoderr/domain-driven-kit/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/poppycoderr/domain-driven-kit/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/poppycoderr/domain-driven-kit/compare/v1.0.0-RC1...v1.0.0
 [1.0.0-RC1]: https://github.com/poppycoderr/domain-driven-kit/compare/v0.12.1...v1.0.0-RC1
