@@ -81,7 +81,7 @@ python3 scripts/check-bom.py
 mvn -B -ntp install -Parchetype-it,release
 ```
 
-`set-release-version.sh` 和发布流程用的是同一个脚本。除了版本号，它还把 `project.build.outputTimestamp` 设成这个 tag 所在提交的时间，jar 里每个条目都用这个时间，所以这次构建和 GitHub Release 背后的那次构建产出相同的文件。和流程一样用 JDK 21 构建；CI 对每次改动都会重新构建一遍并比对文件，某个插件不再可复现时会先在那里失败。
+`set-release-version.sh` 和发布流程用的是同一个脚本。除了版本号，它还把 `project.build.outputTimestamp` 设成这个 tag 所在提交的时间，jar 里每个条目都用这个时间，所以这次构建和 GitHub Release 背后的那次构建产出相同的文件。用 JDK 21.0.9 构建，也就是 `release.yml` 固定的补丁版本，`java -version` 要显示这个版本。class jar 和 sources jar 在任何厂商、任何补丁版本的 JDK 21 上都相同；javadoc jar 里带着 JDK 自带的 jQuery UI，它随补丁版本变化（21.0.8 带 1.13.2，21.0.9 带 1.14.1），补丁版本不同，发布后的校验会在每个 javadoc jar 上失败。要换到更新的补丁版本时，这里和 `release.yml` 一起改。CI 对每次改动都会重新构建一遍并比对文件，某个插件不再可复现时会先在那里失败。
 
 然后签名并上传。`central` profile 用 BouncyCastle 签名，不需要安装 `gpg`；开启了 `bestPractices`，私钥和口令只从下面两个环境变量读取：
 
