@@ -296,7 +296,7 @@ com.example.mall
     └── infrastructure/{acl/impl,channel,converter,id,orm}
 ```
 
-`ArchitectureTest` 除了 DDK 的分层规则，还检查上下文之间互不引用：`order`、`inventory`、`payment` 三个包不能依赖彼此。`application/integration` 里是各上下文对外发出的消息（契约），`adapter/messaging` 里是消费方。订阅、分发、解析消息体都由 DDK 的事件 starter 完成，应用里没有一行和消息中间件打交道的代码。
+`ArchitectureTest` 除了 DDK 的分层规则，还检查上下文之间互不引用：`order`、`inventory`、`payment` 三个包不能依赖彼此。`ModularityTest` 再让 Spring Modulith 检查一遍：它把四个顶层包（包括 `platform`）都当作模块，只允许引用别的模块顶层包里的类型，也不允许模块之间成环。绕道 `platform` 的依赖（例如 `platform` 里一个 `@Configuration` 拿订单的仓储装配出一个 Bean，再给库存用）能通过 `ArchitectureTest`，过不了这一项。`application/integration` 里是各上下文对外发出的消息（契约），`adapter/messaging` 里是消费方。订阅、分发、解析消息体都由 DDK 的事件 starter 完成，应用里没有一行和消息中间件打交道的代码。
 
 ## 用到了什么
 
