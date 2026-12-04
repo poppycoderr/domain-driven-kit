@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 560" width="1120" height="560"
      role="img" aria-labelledby="ttl dsc" style="max-width:100%;height:auto">
   <title id="ttl">DDK roadmap</title>
-  <desc id="dsc">The foundation, 0.1–0.4 (Spring Boot 4 baseline, AI collaboration, reliable events and middleware), 0.5–0.8 (multi-tenancy and the reference app), 0.9 (reliability and the production path), 0.10 (adoption and upgrades), 0.11 (contracts before the freeze), 0.12 (decisions before the freeze) and 1.0 are released, and the public API is frozen from now on; looking good and being useful is ongoing.</desc>
+  <desc id="dsc">The foundation, 0.1–0.4 (Spring Boot 4 baseline, AI collaboration, reliable events and middleware), 0.5–0.8 (multi-tenancy and the reference app), 0.9 (reliability and the production path), 0.10 (adoption and upgrades), 0.11 (contracts before the freeze), 0.12 (decisions before the freeze), 1.0, after which the public API is frozen, and 1.1 (failures and tenants) are released; looking good and being useful is ongoing.</desc>
   <defs>
     <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path class="mk" d="M0 0 L10 5 L0 10 z"/>
@@ -70,7 +70,7 @@
 </style>
   <rect class="bg" width="1120" height="560" rx="18"/>
   <text class="title" x="56" y="60">Roadmap</text>
-  <text class="sub" x="56" y="87">1.0.0 is out, released on 2026-11-13: what has been verified is frozen, with strict semantic versioning from now on.</text>
+  <text class="sub" x="56" y="87">1.1.0 is out, released on 2026-12-04: what happens after a failure, and tenants carried all the way through.</text>
   <path class="rail" d="M132.5 176 L987.5 176"/>
   <path d="M132.5 176 L987.5 176" stroke="#14B8A6" stroke-width="2" fill="none"/>
   <rect x="56" y="200" width="153" height="232" rx="12" class="card"/>
@@ -119,44 +119,44 @@
   <circle cx="645.5" cy="176" r="7" fill="#14B8A6"/>
   <circle cx="645.5" cy="176" r="11" fill="none" stroke="#14B8A6" stroke-opacity=".35" stroke-width="2"/>
   <path class="hair" d="M645.5 187 L645.5 200"/>
-  <text class="kicker" x="587" y="234">0.9</text>
+  <text class="kicker" x="587" y="234">0.9–0.12</text>
   <text class="lbl-sm" x="587" y="262">Reliability</text>
   <rect x="587" y="276" width="66" height="24" rx="7" class="teal"/>
   <text class="txt-xs" x="597" y="293">Released</text>
   <circle cx="591" cy="324" r="2.5" fill="#94A3B8"/>
   <text class="txt-xs" x="601" y="328">Projection races</text>
   <circle cx="591" cy="358" r="2.5" fill="#94A3B8"/>
-  <text class="txt-xs" x="601" y="362">Background tenants</text>
+  <text class="txt-xs" x="601" y="362">Data contracts</text>
   <circle cx="591" cy="392" r="2.5" fill="#94A3B8"/>
-  <text class="txt-xs" x="601" y="396">Ops and payments</text>
+  <text class="txt-xs" x="601" y="396">Rollback drill</text>
   <rect x="740" y="200" width="153" height="232" rx="12" class="card"/>
   <circle cx="816.5" cy="176" r="7" fill="#14B8A6"/>
   <circle cx="816.5" cy="176" r="11" fill="none" stroke="#14B8A6" stroke-opacity=".35" stroke-width="2"/>
   <path class="hair" d="M816.5 187 L816.5 200"/>
-  <text class="kicker" x="758" y="234">0.10–0.12</text>
-  <text class="lbl-sm" x="758" y="262">Contracts</text>
+  <text class="kicker" x="758" y="234">1.0</text>
+  <text class="lbl-sm" x="758" y="262">Freeze</text>
   <rect x="758" y="276" width="66" height="24" rx="7" class="teal"/>
   <text class="txt-xs" x="768" y="293">Released</text>
   <circle cx="762" cy="324" r="2.5" fill="#94A3B8"/>
-  <text class="txt-xs" x="772" y="328">Data contracts</text>
+  <text class="txt-xs" x="772" y="328">Public API freeze</text>
   <circle cx="762" cy="358" r="2.5" fill="#94A3B8"/>
-  <text class="txt-xs" x="772" y="362">Rollback drill</text>
+  <text class="txt-xs" x="772" y="362">Support matrix</text>
   <circle cx="762" cy="392" r="2.5" fill="#94A3B8"/>
-  <text class="txt-xs" x="772" y="396">1.0 decisions</text>
+  <text class="txt-xs" x="772" y="396">Native per module</text>
   <rect x="911" y="200" width="153" height="232" rx="12" class="card"/>
   <circle cx="987.5" cy="176" r="7" fill="#14B8A6"/>
   <circle cx="987.5" cy="176" r="11" fill="none" stroke="#14B8A6" stroke-opacity=".35" stroke-width="2"/>
   <path class="hair" d="M987.5 187 L987.5 200"/>
-  <text class="kicker" x="929" y="234">1.0</text>
-  <text class="lbl-sm" x="929" y="262">Freeze</text>
+  <text class="kicker" x="929" y="234">1.1</text>
+  <text class="lbl-sm" x="929" y="262">Failures</text>
   <rect x="929" y="276" width="66" height="24" rx="7" class="teal"/>
   <text class="txt-xs" x="939" y="293">Released</text>
   <circle cx="933" cy="324" r="2.5" fill="#94A3B8"/>
-  <text class="txt-xs" x="943" y="328">Public API freeze</text>
+  <text class="txt-xs" x="943" y="328">Failing messages</text>
   <circle cx="933" cy="358" r="2.5" fill="#94A3B8"/>
-  <text class="txt-xs" x="943" y="362">Support matrix</text>
+  <text class="txt-xs" x="943" y="362">Tenant keys</text>
   <circle cx="933" cy="392" r="2.5" fill="#94A3B8"/>
-  <text class="txt-xs" x="943" y="396">Native per module</text>
+  <text class="txt-xs" x="943" y="396">Reproducible builds</text>
   <rect x="56" y="456" width="1008" height="56" rx="12" class="group"/>
   <text class="kicker" x="80" y="489">ONGOING</text>
   <text class="txt" x="168" y="489">README demo GIF · a 30-second start per starter · clear errors for common mistakes · a design article per release · docs in both languages</text>
