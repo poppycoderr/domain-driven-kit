@@ -81,19 +81,12 @@ DDK has one version number, but its modules are not equally proven. Each one has
 | Archetypes (three and four layers) | Verified | Generated projects are built and tested in CI | |
 | `ddk-mall` | Verified, as a reference | MySQL, Redis, RocketMQ, Elasticsearch | Simulated payment channel; demo users in the `secure` profile |
 
-## Latest release: 1.1
+## Latest release: 1.2
 
-[1.1.0](https://github.com/poppycoderr/domain-driven-kit/releases/tag/v1.1.0), released on 2026-12-04. **Goal: what happens after a failure, and tenants carried all the way through.** Everything is an addition: new types, properties and optional rules, off by default where they change behavior, so upgrading from 1.0.x only changes the version. Since 1.0, breaking changes come only in a major release, as [COMPATIBILITY.md](./COMPATIBILITY.md) describes; what 1.0 froze is in the [freeze checklist](./COMPATIBILITY.md#10-freeze-checklist).
+[1.2.0](https://github.com/poppycoderr/domain-driven-kit/releases/tag/v1.2.0), released on 2026-12-09. **Goal: a guardrail between bounded contexts, kept to what the evidence supports.** Everything is an addition, so upgrading from 1.1.x only changes the version.
 
-- [x] **A way out for failing messages.** A limit on retries in orderly consumption, with a handler for what happens after it: keep waiting (the default) or park the message and move on. A limit on resubmitting failed publications. `IntegrationEventConsumer` is frozen, so the extension point comes as default methods
-- [x] **Tenants all the way through.** Cache keys and the keys of `@Idempotent` and `@RateLimit` can include the tenant, off by default because key formats are part of the compatibility contract. `ddk-example-inventory` gets a tenant profile and a smoke path for it
-- [x] **Operations.** An expiry index and batched cleanup for the processed message table; a projection's failure count no longer reset by a new mark; Grafana dashboards and a set of alert rules for the projection, event and cache metrics
-- [x] **MCP write tools.** In the examples, write tools without idempotency of their own in the domain take a `requestId` and are `@Idempotent`, and audit logs carry the operator and tenant. The MCP starter is a preview, so this is not bound by the freeze
-- [x] **Reproducible builds.** `project.build.outputTimestamp`, and a release check that compares the SHA-256 of the files on Maven Central and on the GitHub Release
-- [x] **The tracer starter leaves preview.** A test that exports to an OTLP collector container in CI, the condition that COMPATIBILITY.md sets. The MCP starter stays a preview until the Spring AI support for the 2026-07-28 MCP revision settles; SUPPORT.md will name the MCP version CI uses
-- [x] **Outside use.** Before 1.1 is released, at least one project outside this repository has run on 1.0.x and left a trial report. The maintainer starts one from the archetype; two design articles (the generation and token protocol of projections, and the defaults that fail where the mistake is made). The two articles are written; the trial report was waived by the maintainer on 2026-12-04 for lack of time, and the archetype was instead checked by an upgrade rehearsal of a 1.0.1 project, side by side and rolled back, on MySQL
-
-1.2 adds a guardrail between contexts: an optional ArchGuard rule that each table is mapped by one bounded context. Aggregate-level rules are not in it: in the `layer4-order-points` evaluation, every passing agent run changed two aggregates in one transaction, as the task's requirement makes natural, so a rule of one aggregate per transaction would reject correct code. Agents already referred to other aggregates only by ID. The domain catalog moved to the candidate pool.
+- [x] **Each table belongs to one context.** `ContextRules.tablesOwnedByOneContext` is an optional ArchGuard rule for modular monoliths: when two contexts map the same table with `@TableName`, both mapping classes are reported with a fix. Spring Modulith and the slice rules check only code dependencies, so a context that reads another one's table passed them. `ddk-mall` runs it; generated projects have one context and are not affected
+- [x] **Evidence before rules.** The evaluation task `layer4-order-points` makes two aggregates change together. Every passing agent run changed both in one transaction, as the requirement makes natural, so a rule of one aggregate per transaction would reject correct code and is not in 1.2. Agents already referred to other aggregates only by ID. The domain catalog moved to the candidate pool for the same reason: agents passed every task without one
 
 ## Candidate pool
 
@@ -127,6 +120,7 @@ No order and no dates. An item moves into a release when there is a concrete nee
 | 0.12 | Decisions before the freeze: 503 `REQUEST_CANCELLED` for cancelled requests, the DB starter verified on real databases and the Seata starter deprecated, sampled publication metrics, native images for the Redis-backed starters, an optional wiring rule in ArchGuard, a 30-second start and common errors for every starter |
 | 1.0 | The freeze: the verified API, configuration, data formats and platform under strict semantic versioning; the Seata starter removed, `BeanMapper`, `EnumMapper` rejecting unknown values, a final `Operator` |
 | 1.1 | Failures and tenants: a way out for messages and publications that keep failing, tenant-scoped cache, idempotency and rate-limit keys, an expiry index for the processed message table, dashboards and alert rules, the tracer starter out of preview, reproducible builds, an evaluation set for coding agents |
+| 1.2 | Guardrails between contexts: a rule that each table is mapped by one bounded context; aggregate-level rules and the domain catalog left out on the evidence of the agent evaluation |
 
 ## Non-goals
 

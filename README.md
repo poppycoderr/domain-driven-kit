@@ -75,7 +75,7 @@ jMolecules and DDK do not conflict, but DDK has no adapter for it either. `ddk-c
 
 DDK is on Maven Central under the groupId `com.domaindrivenkit` from 0.10.0 on. Requirements: JDK 21+, Maven 3.9+, Spring Boot 4.1.x.
 
-**1.1.0** is out: a way out for messages that keep failing, tenants carried through cache, idempotency and rate-limit keys, dashboards and alert rules, and reproducible builds. Its new features are off by default, and upgrading from 1.0.x only changes the version. Since 1.0, breaking changes come only in a major release, as [COMPATIBILITY.md](./COMPATIBILITY.md) describes. The [upgrade guide](https://domaindrivenkit.com/ddk/upgrade) covers every step, including from 0.12.
+**1.2.0** is out: an optional ArchGuard rule that each table is mapped by one bounded context, for modular monoliths. Nothing else changed, so upgrading from 1.1.x only changes the version. Since 1.0, breaking changes come only in a major release, as [COMPATIBILITY.md](./COMPATIBILITY.md) describes. The [upgrade guide](https://domaindrivenkit.com/ddk/upgrade) covers every step, including from 0.12.
 
 Generate a four-layer service (`ddk-layer3-archetype` for three layers):
 
@@ -83,7 +83,7 @@ Generate a four-layer service (`ddk-layer3-archetype` for three layers):
 mvn archetype:generate \
   -DarchetypeGroupId=com.domaindrivenkit \
   -DarchetypeArtifactId=ddk-layer4-archetype \
-  -DarchetypeVersion=1.1.0 \
+  -DarchetypeVersion=1.2.0 \
   -DgroupId=com.acme \
   -DartifactId=order-service \
   -Dpackage=com.acme.order \
@@ -99,7 +99,7 @@ To add DDK to an existing Spring Boot 4.1 project, import the BOM and leave out 
         <dependency>
             <groupId>com.domaindrivenkit</groupId>
             <artifactId>ddk-dependencies</artifactId>
-            <version>1.1.0</version>
+            <version>1.2.0</version>
             <type>pom</type>
             <scope>import</scope>
         </dependency>
@@ -132,10 +132,10 @@ See the full guide: [Quick Start](https://domaindrivenkit.com/ddk/quickstart).
 Artifacts on Maven Central are signed with the DDK release key, fingerprint `02F5 D443 996C 2388 C803 9D6C AE07 FF4C 8842 56F0` ([public key](https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x02F5D443996C2388C8039D6CAE07FF4C884256F0)). Download a jar and its `.asc` from Maven Central, import the key and verify; `gpg` should report a good signature and this primary key fingerprint:
 
 ```bash
-curl -fsSO https://repo.maven.apache.org/maven2/com/domaindrivenkit/ddk-core/1.1.0/ddk-core-1.1.0.jar
-curl -fsSO https://repo.maven.apache.org/maven2/com/domaindrivenkit/ddk-core/1.1.0/ddk-core-1.1.0.jar.asc
+curl -fsSO https://repo.maven.apache.org/maven2/com/domaindrivenkit/ddk-core/1.2.0/ddk-core-1.2.0.jar
+curl -fsSO https://repo.maven.apache.org/maven2/com/domaindrivenkit/ddk-core/1.2.0/ddk-core-1.2.0.jar.asc
 gpg --keyserver hkps://keyserver.ubuntu.com --recv-keys 02F5D443996C2388C8039D6CAE07FF4C884256F0
-gpg --verify ddk-core-1.1.0.jar.asc ddk-core-1.1.0.jar
+gpg --verify ddk-core-1.2.0.jar.asc ddk-core-1.2.0.jar
 ```
 
 The jars on [GitHub Releases](https://github.com/poppycoderr/domain-driven-kit/releases) are built by the release workflow and carry a build provenance attestation: `gh attestation verify <jar> --repo poppycoderr/domain-driven-kit`. The two are separate builds of the same tag. From 1.1.0 the build is reproducible and the release checks that both places hold the same files, so a Maven Central jar has the same SHA-256 as the GitHub Release jar and the attestation and the signature cover both. Up to 1.0.x the jars differ: take the jar and the `.asc` from the same place.
@@ -294,9 +294,11 @@ Released so far:
 
 13. **v1.0 Freeze**: only what has been verified, with a support matrix and strict semantic versioning from now on; released on 2026-11-13
 
-14. **v1.1 Failures and tenants**: a way out for failing messages, tenant-aware keys, dashboards and alert rules, the tracer starter out of preview, reproducible builds; released on 2026-12-04 ([latest release](./ROADMAP.md#latest-release-11))
+14. **v1.1 Failures and tenants**: a way out for failing messages, tenant-aware keys, dashboards and alert rules, the tracer starter out of preview, reproducible builds; released on 2026-12-04
 
-Next: **v1.2, guardrails between contexts**: a rule that each table is mapped by one bounded context, as the [roadmap](./ROADMAP.md#latest-release-11) plans.
+15. **v1.2 Guardrails between contexts**: a rule that each table is mapped by one bounded context, and an evaluation task that decided against a rule of one aggregate per transaction; released on 2026-12-09 ([latest release](./ROADMAP.md#latest-release-12))
+
+Next: no release is planned yet. Items move from the [candidate pool](./ROADMAP.md#candidate-pool) when there is a concrete need.
 
 See [ROADMAP.md](./ROADMAP.md) for the full plan.
 
