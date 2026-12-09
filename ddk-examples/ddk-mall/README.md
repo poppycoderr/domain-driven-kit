@@ -16,7 +16,7 @@
 | `ddk-projection-starter` | 订单搜索用的读模型：订单变了就标记，提交后刷新，可以整体重建 |
 | `ddk-mcp-starter` | 把用例开放成 MCP 工具 |
 | `ddk-tracer-starter` | 响应带 `X-Trace-Id`，链路跟随线程池里的任务 |
-| `ddk-archguard-starter` | 分层、定时任务、MCP 工具的位置由测试检查 |
+| `ddk-archguard-starter` | 分层、定时任务、MCP 工具的位置，以及每张表只由一个上下文映射，由测试检查 |
 | `ddk-test` | 领域断言，MySQL、Redis、RocketMQ 的测试容器 |
 
 ## 运行
@@ -296,7 +296,7 @@ com.example.mall
     └── infrastructure/{acl/impl,channel,converter,id,orm}
 ```
 
-`ArchitectureTest` 除了 DDK 的分层规则，还检查上下文之间互不引用：`order`、`inventory`、`payment` 三个包不能依赖彼此。`ModularityTest` 再让 Spring Modulith 检查一遍：它把四个顶层包（包括 `platform`）都当作模块，只允许引用别的模块顶层包里的类型，也不允许模块之间成环。绕道 `platform` 的依赖（例如 `platform` 里一个 `@Configuration` 拿订单的仓储装配出一个 Bean，再给库存用）能通过 `ArchitectureTest`，过不了这一项。`application/integration` 里是各上下文对外发出的消息（契约），`adapter/messaging` 里是消费方。订阅、分发、解析消息体都由 DDK 的事件 starter 完成，应用里没有一行和消息中间件打交道的代码。
+`ArchitectureTest` 除了 DDK 的分层规则，还检查上下文之间互不引用：`order`、`inventory`、`payment` 三个包不能依赖彼此。`ModularityTest` 再让 Spring Modulith 检查一遍：它把四个顶层包（包括 `platform`）都当作模块，只允许引用别的模块顶层包里的类型，也不允许模块之间成环。绕道 `platform` 的依赖（例如 `platform` 里一个 `@Configuration` 拿订单的仓储装配出一个 Bean，再给库存用）能通过 `ArchitectureTest`，过不了这一项。这两项都只看代码之间的依赖，看不到表：库存写一个 `@TableName("t_order")` 的 PO 直接查订单的状态，不引用订单的任何类，它们都放行。所以 `ArchitectureTest` 还用 `ContextRules.tablesOwnedByOneContext` 检查每张表只由一个上下文映射；库存要用订单的数据，就订阅订单的事件，存进自己的表。`application/integration` 里是各上下文对外发出的消息（契约），`adapter/messaging` 里是消费方。订阅、分发、解析消息体都由 DDK 的事件 starter 完成，应用里没有一行和消息中间件打交道的代码。
 
 ## 用到了什么
 
