@@ -13,6 +13,10 @@ DDK follows [Semantic Versioning](https://semver.org/) with the usual 0.x caveat
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-09
+
+A guardrail between bounded contexts. `ContextRules.tablesOwnedByOneContext` is an optional ArchGuard rule for modular monoliths that fails when two contexts map the same table, the coupling that dependency checks and Spring Modulith cannot see; `ddk-mall` runs it. Projects generated from the archetypes have one context, so nothing changes for them, and upgrading from 1.1.x only changes the version. A new evaluation task, where an order spends and refunds member points, gave the evidence for leaving out a rule of one aggregate per transaction; the domain catalog moved to the candidate pool, as the roadmap records.
+
 ### Added
 
 - `ContextRules.tablesOwnedByOneContext(pattern)` in the ArchGuard starter, an optional rule for modular monoliths: a table mapped with MyBatis-Plus `@TableName` belongs to one context, matched by ArchUnit's slice notation such as `com.example.mall.(*)..`. When two contexts map the same table, ignoring case, quotes and schema, both mapping classes are reported as `TABLES_OWNED_BY_ONE_CONTEXT` with a hint to keep the mapping in the owning context. Spring Modulith and the slice rules check only code dependencies and miss a context that reads another one's table. `ddk-mall` runs the rule.
@@ -397,7 +401,8 @@ The first release: the DDD foundation on a Spring Boot 4.1 baseline.
 Starter implementation classes live in `com.ddk.<starter>.starter.internal` packages and are not public API: `CacheInvalidationListener`, `CacheInvalidationMessage`, `RedisCacheInvalidationPublisher`, `MicrometerCacheMetrics`, `JitteredTtlFunction`, `SpringDomainEventPublisher` and `TraceIdResponseFilter`. Generated projects check this with `DDK_INTERNALS_MUST_NOT_BE_USED`.
 - The springdoc dependency from `ddk-web-starter`; add it in the application when API docs are needed
 
-[Unreleased]: https://github.com/poppycoderr/domain-driven-kit/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/poppycoderr/domain-driven-kit/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/poppycoderr/domain-driven-kit/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/poppycoderr/domain-driven-kit/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/poppycoderr/domain-driven-kit/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/poppycoderr/domain-driven-kit/compare/v1.0.0-RC1...v1.0.0
