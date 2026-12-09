@@ -1,6 +1,7 @@
 package com.ddk.archguard.starter.report;
 
 import com.ddk.archguard.starter.rules.CommonArchRules;
+import com.ddk.archguard.starter.rules.ContextRules;
 import com.tngtech.archunit.lang.ArchRule;
 
 import java.util.IdentityHashMap;
@@ -8,7 +9,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * {@link CommonArchRules} 中每条规则的标识与修复建议。建议写成可以直接照做的动作，而不是复述规则本身。
+ * {@link CommonArchRules} 与 {@link ContextRules} 中每条规则的标识与修复建议。建议写成可以直接照做的动作，而不是复述规则本身。
  * <p>
  * 建议有中文和英文两份。语言取系统属性 {@value #LANGUAGE_PROPERTY}（{@code zh} 或 {@code en}）；没有设置时跟随 JVM 的默认语言，
  * 中文环境用中文，其余用英文。
@@ -24,6 +25,18 @@ final class RuleHints {
             "Change the dependencies as the rule describes. Do not delete or relax the rule to make the build pass.");
 
     private static final Map<ArchRule, Hint> HINTS = new IdentityHashMap<>();
+
+    /**
+     * {@link ContextRules#tablesOwnedByOneContext(String)} 每次调用都返回新的规则对象，按描述的开头识别。
+     */
+    private static final String TABLE_OWNERSHIP_DESCRIPTION = "Tables mapped with @TableName belong to one context";
+
+    private static final Hint TABLE_OWNERSHIP_HINT = new Hint("TABLES_OWNED_BY_ONE_CONTEXT",
+            "只能有一个上下文映射这张表，通常是写入它的那个。其他上下文删掉自己的 PO 和 Mapper，改为订阅这个上下文的集成事件、"
+                    + "在自己的表里保存需要的那部分数据，或者调用它公开的查询。只保存对方的 ID 不需要映射对方的表。",
+            "Only one context may map this table, usually the one that writes it. In the other contexts, delete the PO and mapper and "
+                    + "instead subscribe to that context's integration events and keep the data you need in a table of your own, "
+                    + "or call a query that context exposes. Keeping the other context's ID needs no mapping of its table.");
 
     static {
         HINTS.put(CommonArchRules.LAYERED_ARCHITECTURE_RULE, new Hint("LAYERED_ARCHITECTURE_RULE",
@@ -76,7 +89,11 @@ final class RuleHints {
     }
 
     static Hint of(ArchRule rule) {
-        return HINTS.getOrDefault(rule, CUSTOM_HINT);
+        Hint hint = HINTS.get(rule);
+        if (hint != null) {
+            return hint;
+        }
+        return rule.getDescription().startsWith(TABLE_OWNERSHIP_DESCRIPTION) ? TABLE_OWNERSHIP_HINT : CUSTOM_HINT;
     }
 
     static boolean chinese() {

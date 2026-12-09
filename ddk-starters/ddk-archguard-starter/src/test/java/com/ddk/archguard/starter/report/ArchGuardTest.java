@@ -1,6 +1,7 @@
 package com.ddk.archguard.starter.report;
 
 import com.ddk.archguard.starter.rules.CommonArchRules;
+import com.ddk.archguard.starter.rules.ContextRules;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.lang.ArchRule;
@@ -67,6 +68,33 @@ class ArchGuardTest {
                     assertThat(v.ruleId()).isEqualTo("CUSTOM");
                     assertThat(v.className()).isEqualTo(VIOLATING_ORDER);
                 });
+    }
+
+    @Test
+    void tableOwnershipViolationsNameTheTableTheMappingClassesAndHowToFix(@TempDir Path dir) throws Exception {
+        String fixture = "com.ddk.archguard.fixture.tables.shared";
+        JavaClasses shared = new ClassFileImporter().importPackages(fixture);
+        String previous = System.getProperty(RuleHints.LANGUAGE_PROPERTY);
+        try {
+            System.setProperty(RuleHints.LANGUAGE_PROPERTY, "en");
+
+            assertThatThrownBy(() -> ArchGuard.check(shared, dir, ContextRules.tablesOwnedByOneContext(fixture + ".(*)..")))
+                    .isInstanceOf(AssertionError.class);
+        } finally {
+            if (previous == null) {
+                System.clearProperty(RuleHints.LANGUAGE_PROPERTY);
+            } else {
+                System.setProperty(RuleHints.LANGUAGE_PROPERTY, previous);
+            }
+        }
+
+        String markdown = Files.readString(dir.resolve(ArchGuardReport.MARKDOWN_FILE));
+        assertThat(markdown)
+                .contains("## TABLES_OWNED_BY_ONE_CONTEXT")
+                .contains("Only one context may map this table")
+                .contains("- `" + fixture + ".inventory.infrastructure.orm.po.OrderStatusPO`: ")
+                .contains("- `" + fixture + ".order.infrastructure.orm.po.OrderPO`: ")
+                .contains("maps table t_order");
     }
 
     @Test

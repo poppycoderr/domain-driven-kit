@@ -105,6 +105,22 @@ four layers                               three layers
 
 Every rule passes on projects where a layer has no classes yet, so a freshly generated skeleton builds without placeholder code.
 
+## Between contexts in a modular monolith
+
+`ContextRules.tablesOwnedByOneContext(pattern)` is optional and only matters with more than one bounded context in one codebase, such as `ddk-mall`. It groups the classes annotated with MyBatis-Plus `@TableName` by context and fails when two contexts map the same table: that context breaks at runtime when the owner changes its schema, and no check on code dependencies can see it.
+
+```java
+ArchGuard.check(classes, ContextRules.tablesOwnedByOneContext("com.example.mall.(*).."));
+```
+
+- The pattern is ArchUnit's slice notation; its capture group names the context. Classes outside every slice count as one group, so shared technical code that alone maps a table passes.
+- Table names are compared without case, backquotes, double quotes or a schema prefix: `T_ORDER`, `` `t_order` `` and `mall.t_order` are one table. Several classes of one context may map the same table, such as a write model and a query model.
+- Keeping another context's ID, such as an `order_id` column, is not mapping its table. A context that needs another one's data subscribes to its integration events and keeps a table of its own.
+- Only `@TableName` values are checked. SQL in `@Select` and the like, XML mappers, `JdbcClient` and an `@TableName` without a value are not.
+- Code dependencies between contexts are not this rule's job: Spring Modulith's `ApplicationModules.of(...).verify()` catches references to another context's internals, including a detour through a shared `@Configuration` class that the layering rules exempt. `ddk-mall` runs both.
+
+The report names the rule `TABLES_OWNED_BY_ONE_CONTEXT` and lists each mapping class with the classes of the other contexts that map the same table.
+
 ## Custom package names
 
 Layers are matched by package name. If your packages differ, copy the rule from `CommonArchRules` and change its `definedBy(...)` patterns.
@@ -119,3 +135,4 @@ Layers are matched by package name. If your packages differ, copy the rule from 
 | `DDK_INTERNALS_MUST_NOT_BE_USED` fails | Your code uses a class from a `com.ddk.*.internal` package, which can change in any release | Use the public type the starter documents, or declare your own bean |
 | A wiring class that has to name implementation classes breaks the layering rule | Wiring belongs outside the layers | Put it in a `@Configuration` class in a package outside the layers, such as `config`, and keep business logic out of it |
 | `WIRING_CLASSES_ONLY_WIRE` fails | A `@Configuration` class outside the layers holds a business method or queries a mapper while wiring | Move the method into an application service and the query into an infrastructure implementation; a `@Bean` method only creates objects |
+| `TABLES_OWNED_BY_ONE_CONTEXT` fails | A context maps a table that another context also maps, often to read the other context's data directly | Keep the mapping in the context that writes the table. The other context subscribes to its integration events and keeps a table of its own, or calls a query it exposes |

@@ -13,6 +13,10 @@ DDK follows [Semantic Versioning](https://semver.org/) with the usual 0.x caveat
 
 ## [Unreleased]
 
+### Added
+
+- `ContextRules.tablesOwnedByOneContext(pattern)` in the ArchGuard starter, an optional rule for modular monoliths: a table mapped with MyBatis-Plus `@TableName` belongs to one context, matched by ArchUnit's slice notation such as `com.example.mall.(*)..`. When two contexts map the same table, ignoring case, quotes and schema, both mapping classes are reported as `TABLES_OWNED_BY_ONE_CONTEXT` with a hint to keep the mapping in the owning context. Spring Modulith and the slice rules check only code dependencies and miss a context that reads another one's table. `ddk-mall` runs the rule.
+
 ## [1.1.0] - 2026-12-04
 
 What happens after a failure, and tenants carried all the way through. Everything is an addition and off by default where it changes behavior: a way out for messages and publications that keep failing, tenant-scoped cache, idempotency and rate-limit keys, an expiry index and batched cleanup for the processed message table, a Grafana dashboard and alert rules, `ddk.web.not-found-as-404`, and reproducible builds, so the files on Maven Central match the GitHub Release byte for byte. The tracer starter leaves preview; the MCP starter stays one. Two fixes change a response: a constraint on a controller parameter now gives `VALIDATION_ERROR`, and a page sorted by a field that is no column of the PO gives 400 `VALIDATION_ERROR` instead of 500. The [upgrade guide](https://domaindrivenkit.com/ddk/upgrade) lists both and how to roll back; 1.0.x and 1.1 can run side by side on the same database. The outside trial the roadmap asked for before 1.1 was waived by the maintainer, as recorded in the roadmap.
