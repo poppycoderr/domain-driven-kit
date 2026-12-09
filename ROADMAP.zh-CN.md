@@ -81,19 +81,12 @@ DDK 只有一个版本号，但各模块经受的验证并不一样。每个模�
 | Archetype（三层、四层） | 已验证 | 生成的项目在 CI 里构建和测试 | |
 | `ddk-mall` | 已验证，作为参考实现 | MySQL、Redis、RocketMQ、Elasticsearch | 支付渠道是模拟的；`secure` profile 用演示用户 |
 
-## 最新版本：1.1
+## 最新版本：1.2
 
-[1.1.0](https://github.com/poppycoderr/domain-driven-kit/releases/tag/v1.1.0) 于 2026-12-04 发布。**目标：失败之后怎么办，以及租户贯通到底。** 全部是新增：新的类型、配置项和可选规则，改变行为的默认关闭，所以从 1.0.x 升级只改版本号。1.0 起破坏性变更只出现在主版本，见 [COMPATIBILITY.zh-CN.md](./COMPATIBILITY.zh-CN.md)；1.0 冻结了什么，见[冻结清单](./COMPATIBILITY.zh-CN.md#10-冻结清单)。
+[1.2.0](https://github.com/poppycoderr/domain-driven-kit/releases/tag/v1.2.0) 于 2026-12-09 发布。**目标：上下文之间的护栏，只做证据支持的部分。** 全部是新增，从 1.1.x 升级只改版本号。
 
-- [x] **失败消息的出口。** 顺序消费的最大重试次数，以及超过之后的处理：继续等待（默认），或者搁置这条消息、放行后面的。失败发布的重投上限。`IntegrationEventConsumer` 已经冻结，扩展点以默认方法的形式加入
-- [x] **租户贯通。** 缓存的 key，以及 `@Idempotent`、`@RateLimit` 的 key 可以带上租户，默认关闭，因为 key 格式属于兼容性契约。`ddk-example-inventory` 加一个租户 profile 和对应的冒烟路径
-- [x] **运维面。** 去重表的到期索引和分批清理；投影的失败次数不再被新的标记清零；基于投影、事件和缓存指标的 Grafana 看板和一份告警规则
-- [x] **MCP 写工具。** 示例里领域本身不幂等的写工具带 `requestId` 并标 `@Idempotent`，审计日志带上操作者和租户。MCP starter 是预览，不受冻结约束
-- [x] **可重现构建。** `project.build.outputTimestamp`，以及一项发布检查：比对中央仓库和 GitHub Release 上文件的 SHA-256
-- [x] **tracer starter 转正。** CI 里加一个导出到 OTLP 收集器容器的测试，这是 COMPATIBILITY.zh-CN.md 定的条件。MCP starter 继续是预览，等 Spring AI 对 2026-07-28 那次 MCP 修订的支持稳定；SUPPORT.zh-CN.md 会写明 CI 用的 MCP 版本
-- [x] **仓库外的使用。** 1.1 发布之前，至少有一个本仓库之外的项目在 1.0.x 上跑过，并留下一份试用报告。维护者先用 archetype 起一个项目；两篇设计文章（投影的代次与令牌协议、「用错就当场报错」的默认值）。两篇文章已写好；试用报告由维护者在 2026-12-04 因没有时间豁免，改由一次升级演练检验：用 1.0.1 生成的项目，在 MySQL 上与 1.1 并行运行后回退
-
-1.2 加一项上下文之间的护栏：一条可选的 ArchGuard 规则，检查每张表只由一个限界上下文映射。聚合级规则不放进来：在 `layer4-order-points` 评测里，代理每次通过都在一个事务里修改两个聚合，这正是需求下最自然的写法，「一个事务只改一个聚合」会拦下正确的代码；聚合之间只用 ID 引用，代理已经自然遵守。领域目录移到候选池。
+- [x] **每张表属于一个上下文。** `ContextRules.tablesOwnedByOneContext` 是一条面向模块化单体的可选 ArchGuard 规则：两个上下文用 `@TableName` 映射同一张表时，报告两边的映射类并给出修复建议。Spring Modulith 和切片规则只检查代码依赖，一个上下文直接读另一个上下文的表时它们都会放行。`ddk-mall` 启用了这条规则；生成的项目只有一个上下文，不受影响
+- [x] **先有证据，再加规则。** 评测任务 `layer4-order-points` 让两个聚合一起变化。代理每次通过都在一个事务里修改两个聚合，这正是需求下最自然的写法，所以「一个事务只改一个聚合」会拦下正确的代码，没有放进 1.2。聚合之间只用 ID 引用，代理已经自然遵守。领域目录出于同样的原因移到候选池：代理不靠目录通过了所有任务
 
 ## 候选池
 
@@ -127,6 +120,7 @@ DDK 只有一个版本号，但各模块经受的验证并不一样。每个模�
 | 0.12 | 冻结前的决定：被取消的请求返回 503 `REQUEST_CANCELLED`，DB starter 在真实数据库上验证、Seata starter 弃用，事件指标后台采样，依赖 Redis 的 starter 支持原生镜像，ArchGuard 的可选装配规则，每个 starter 的 30 秒上手和常见错误 |
 | 1.0 | 冻结：经过验证的 API、配置、数据格式和平台遵守严格的语义化版本；移除 Seata starter，`BeanMapper`，`EnumMapper` 拒绝未知值，`Operator` 改为 final 类 |
 | 1.1 | 失败与租户：一直失败的消息和发布有了出口，缓存、防重和限流的 key 可以带上租户，去重表的到期索引，运维看板和告警规则，tracer starter 转正，可复现构建，编码代理评测集 |
+| 1.2 | 上下文之间的护栏：每张表只由一个限界上下文映射的规则；根据编码代理评测的证据，不做聚合级规则和领域目录 |
 
 ## 明确不做
 
