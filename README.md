@@ -296,7 +296,7 @@ Released so far:
 
 14. **v1.1 Failures and tenants**: a way out for failing messages, tenant-aware keys, dashboards and alert rules, the tracer starter out of preview, reproducible builds; released on 2026-12-04 ([latest release](./ROADMAP.md#latest-release-11))
 
-Next: **v1.2, guardrails between contexts**: context isolation rules and a domain catalog, as the [roadmap](./ROADMAP.md#latest-release-11) plans.
+Next: **v1.2, guardrails between contexts**: a rule that each table is mapped by one bounded context, as the [roadmap](./ROADMAP.md#latest-release-11) plans.
 
 See [ROADMAP.md](./ROADMAP.md) for the full plan.
 

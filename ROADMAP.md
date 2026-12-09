@@ -93,7 +93,7 @@ DDK has one version number, but its modules are not equally proven. Each one has
 - [x] **The tracer starter leaves preview.** A test that exports to an OTLP collector container in CI, the condition that COMPATIBILITY.md sets. The MCP starter stays a preview until the Spring AI support for the 2026-07-28 MCP revision settles; SUPPORT.md will name the MCP version CI uses
 - [x] **Outside use.** Before 1.1 is released, at least one project outside this repository has run on 1.0.x and left a trial report. The maintainer starts one from the archetype; two design articles (the generation and token protocol of projections, and the defaults that fail where the mistake is made). The two articles are written; the trial report was waived by the maintainer on 2026-12-04 for lack of time, and the archetype was instead checked by an upgrade rehearsal of a 1.0.1 project, side by side and rolled back, on MySQL
 
-Guardrails (context isolation rules, a domain catalog) are planned for 1.2. Aggregate-level rules are not: in the `layer4-order-points` evaluation, every passing agent run changed two aggregates in one transaction, as the task's requirement makes natural, so a rule of one aggregate per transaction would reject correct code. Agents already referred to other aggregates only by ID.
+1.2 adds a guardrail between contexts: an optional ArchGuard rule that each table is mapped by one bounded context. Aggregate-level rules are not in it: in the `layer4-order-points` evaluation, every passing agent run changed two aggregates in one transaction, as the task's requirement makes natural, so a rule of one aggregate per transaction would reject correct code. Agents already referred to other aggregates only by ID. The domain catalog moved to the candidate pool.
 
 ## Candidate pool
 
@@ -105,6 +105,7 @@ No order and no dates. An item moves into a release when there is a concrete nee
 | S3-compatible object storage | File references as value objects; the domain never touches the SDK |
 | Elasticsearch helpers for projections | Index management and alias switching on rebuild |
 | One-command project creation and an online generator | `jbang ddk@poppycoderr new my-app`, a Spring Initializr-like page; after the installer's version selection has settled |
+| Domain catalog | Contexts, aggregates, events and tables per context, generated from the code. Moved out of 1.2 on 2026-12-09: agents passed every evaluation task without one, and those tasks have a single context. It comes back when an evaluation task with several contexts shows agents failing because they did not know the boundaries |
 | Community | A design article per release after the two planned for 1.1; templates and `good first issue` landed in 0.12. Discussions open when questions outgrow issues; the maintainer decided not to open them for 1.1 |
 
 ## History
