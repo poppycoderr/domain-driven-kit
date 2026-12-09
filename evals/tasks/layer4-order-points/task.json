@@ -1,0 +1,6 @@
+{
+  "archetype": "ddk-layer4-archetype",
+  "seed": "layer4-place-order",
+  "also_grade": ["layer4-place-order"],
+  "summary": "A second aggregate whose state changes with the order's: member points spent when an order is placed and refunded when it is cancelled"
+}
