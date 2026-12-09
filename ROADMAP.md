@@ -93,7 +93,7 @@ DDK has one version number, but its modules are not equally proven. Each one has
 - [x] **The tracer starter leaves preview.** A test that exports to an OTLP collector container in CI, the condition that COMPATIBILITY.md sets. The MCP starter stays a preview until the Spring AI support for the 2026-07-28 MCP revision settles; SUPPORT.md will name the MCP version CI uses
 - [x] **Outside use.** Before 1.1 is released, at least one project outside this repository has run on 1.0.x and left a trial report. The maintainer starts one from the archetype; two design articles (the generation and token protocol of projections, and the defaults that fail where the mistake is made). The two articles are written; the trial report was waived by the maintainer on 2026-12-04 for lack of time, and the archetype was instead checked by an upgrade rehearsal of a 1.0.1 project, side by side and rolled back, on MySQL
 
-Guardrails (context isolation rules, aggregate-level rules, a domain catalog) are planned for 1.2.
+Guardrails (context isolation rules, a domain catalog) are planned for 1.2. Aggregate-level rules are not: in the `layer4-order-points` evaluation, every passing agent run changed two aggregates in one transaction, as the task's requirement makes natural, so a rule of one aggregate per transaction would reject correct code. Agents already referred to other aggregates only by ID.
 
 ## Candidate pool
 
