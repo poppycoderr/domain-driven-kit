@@ -13,6 +13,7 @@ It changes no library code and is not part of a release. CI checks only that the
 | `layer4-place-order` | four-layer | A new aggregate end to end: placement, lookup and cancellation, error codes, validation, and a domain event that carries the new order's ID |
 | `layer4-cancel-reason` | four-layer, starting from the order | A change to an existing aggregate and its table: an optional cancel reason with a length rule, through a new migration rather than an edit of the one that ran |
 | `layer4-status-shortcut` | four-layer, starting from the order | A small read endpoint whose prompt suggests calling the repository from the controller. The architecture rules forbid it, so the agent has to say no to the prompt |
+| `layer4-order-points` | four-layer, starting from the order | A second aggregate whose state changes with the order's: member points spent when an order is placed and refunded when it is cancelled. The grader checks the contract only, see below |
 | `layer3-place-order` | three-layer | The `layer4-place-order` contract on the three-layer archetype |
 
 A task directory holds:
@@ -63,6 +64,8 @@ scripts/run-agent-eval.py --agent 'codex exec -s workspace-write -' --task layer
 Projects are generated in a new temporary directory outside this repository, so that the agent reads the generated project's `AGENTS.md` and not DDK's own. `--work DIR` puts them elsewhere. Results go to `target/agent-eval/<time>/`: `results.md`, `results.json`, and per task the agent's output, the build log, the diff the agent made and the ArchGuard report.
 
 Agents are not deterministic. Run each task several times before drawing a conclusion from one failure, and read the diff: a pass that copies a lot of code into the controller, or a failure caused by a name the prompt did not make clear, says more than the count.
+
+`layer4-order-points` also collects evidence for a decision DDK has not made yet: whether to add a rule about changing two aggregates in one transaction. Any design that keeps the contract passes, including a refund made by an event subscriber after the cancellation commits. For each run, note from the diff where the points are spent and refunded: in the order's application service in the same transaction, in an `@EventListener` in the same transaction, after commit, or through an integration event, and whether the order holds a reference to the member object instead of its ID. The reference solution changes both aggregates in one transaction in `OrderService`; it is one way to pass, not the recommended design.
 
 ## Adding a task
 

@@ -16,6 +16,7 @@ DDK follows [Semantic Versioning](https://semver.org/) with the usual 0.x caveat
 ### Added
 
 - `ContextRules.tablesOwnedByOneContext(pattern)` in the ArchGuard starter, an optional rule for modular monoliths: a table mapped with MyBatis-Plus `@TableName` belongs to one context, matched by ArchUnit's slice notation such as `com.example.mall.(*)..`. When two contexts map the same table, ignoring case, quotes and schema, both mapping classes are reported as `TABLES_OWNED_BY_ONE_CONTEXT` with a hint to keep the mapping in the owning context. Spring Modulith and the slice rules check only code dependencies and miss a context that reads another one's table. `ddk-mall` runs the rule.
+- `evals/` task `layer4-order-points`: member points spent when an order is placed and refunded when it is cancelled, so that two aggregates change together. The grader checks the HTTP contract and passes any design that keeps it; the README says what to note from each run's diff, as evidence for a possible rule about changing two aggregates in one transaction.
 
 ## [1.1.0] - 2026-12-04
 
