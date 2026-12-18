@@ -21,6 +21,7 @@ import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactor
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
+import org.springframework.modulith.events.AbandonPolicy;
 import org.springframework.modulith.events.CompletedEventPublications;
 import org.springframework.modulith.events.FailedEventPublications;
 import org.springframework.modulith.events.ResubmissionOptions;
@@ -138,6 +139,16 @@ class MaintenanceTwoInstancesRedisTest {
                 public void resubmit(ResubmissionOptions options) {
                     rounds.incrementAndGet();
                     failed.resubmit(options);
+                }
+
+                @Override
+                public void applyAbandonPolicy() {
+                    failed.applyAbandonPolicy();
+                }
+
+                @Override
+                public void applyAbandonPolicy(AbandonPolicy policy) {
+                    failed.applyAbandonPolicy(policy);
                 }
             };
             maintenance = new EventMaintenance(counting, completed, null, settings,
