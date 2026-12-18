@@ -64,7 +64,7 @@
         <jacoco.line.minimum>0.70</jacoco.line.minimum>
         <jacoco.branch.minimum>0.50</jacoco.branch.minimum>
         <archunit.version>1.5.1</archunit.version>
-        <errorprone.version>2.53.0</errorprone.version>
+        <errorprone.version>2.54.0</errorprone.version>
         <nullaway.version>0.14.4</nullaway.version>
         <spring-ai.version>2.1.1</spring-ai.version>
         <spring-modulith.version>2.2.0</spring-modulith.version>
