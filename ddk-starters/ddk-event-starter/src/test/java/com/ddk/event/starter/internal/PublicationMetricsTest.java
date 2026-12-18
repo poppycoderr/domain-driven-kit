@@ -45,6 +45,7 @@ class PublicationMetricsTest {
             return switch (invocation.<EventPublication.Status>getArgument(0)) {
                 case FAILED -> 2;
                 case PUBLISHED -> 5;
+                case ABANDONED -> 1;
                 default -> 0;
             };
         });
@@ -64,8 +65,9 @@ class PublicationMetricsTest {
             assertThat(gauge("published")).isEqualTo(5);
             assertThat(gauge("processing")).isZero();
             assertThat(gauge("resubmitted")).isZero();
+            assertThat(gauge("abandoned")).isEqualTo(1);
         }
-        assertThat(queries).as("one count per watched status, none per scrape").hasValue(4);
+        assertThat(queries).as("one count per watched status, none per scrape").hasValue(5);
     }
 
     @Test

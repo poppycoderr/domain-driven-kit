@@ -13,6 +13,16 @@ DDK follows [Semantic Versioning](https://semver.org/) with the usual 0.x caveat
 
 ## [Unreleased]
 
+### Changed
+
+- DDK is built on Spring Boot 4.2.1, Spring AI 2.1.1 and Spring Modulith 2.2.0 (from 4.1.3, 2.0.3 and 2.1.3); open-source support for Boot 4.1 ends on 2027-07-31. Projects generated from the archetypes get Boot 4.2.1. An application moves its Spring Boot parent to 4.2 together with DDK 1.3. Spring Modulith's JDBC schema is the same in 2.2, so the `event_publication` table needs no migration.
+- `ddk.event.maintenance.resubmit-max-attempts` keeps its behavior: a publication tried that many times stays `FAILED` and is no longer resubmitted. Spring Modulith 2.2's own limit, `spring.modulith.events.resubmission.abandon-after-attempts`, moves such a publication to `ABANDONED` instead; the README says to use one of the two.
+- The MCP starter (preview) still speaks MCP 2025-11-25: Spring AI 2.1.1 brings MCP Java SDK 2.2.1, which has the 2026-07-28 revision as a separate API that Spring AI's MCP server does not use yet.
+
+### Added
+
+- `ddk.event.publications{status="abandoned"}` counts publications that Spring Modulith 2.2 abandoned. A sample now takes five counts instead of four.
+
 ## [1.2.0] - 2026-12-09
 
 A guardrail between bounded contexts. `ContextRules.tablesOwnedByOneContext` is an optional ArchGuard rule for modular monoliths that fails when two contexts map the same table, the coupling that dependency checks and Spring Modulith cannot see; `ddk-mall` runs it. Projects generated from the archetypes have one context, so nothing changes for them, and upgrading from 1.1.x only changes the version. A new evaluation task, where an order spends and refunds member points, gave the evidence for leaving out a rule of one aggregate per transaction; the domain catalog moved to the candidate pool, as the roadmap records.

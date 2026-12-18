@@ -24,7 +24,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 /**
- * 发布记录按状态的数量：{@code ddk.event.publications{status=published|processing|failed|resubmitted}}，
+ * 发布记录按状态的数量：{@code ddk.event.publications{status=published|processing|failed|resubmitted|abandoned}}，
  * 以及最近一次采样距今的秒数 {@code ddk.event.publications.sample.age}。已完成的不统计，它们只会越来越多。
  * <p>
  * Modulith 的发布记录表在状态列上没有索引，按状态计数要扫全表。所以计数不在采集时做，而是由一个后台线程按
@@ -43,7 +43,7 @@ public class PublicationMetrics implements SmartInitializingSingleton, SmartLife
     private static final Duration MAX_FIRST_DELAY = Duration.ofSeconds(5);
 
     private static final List<EventPublication.Status> WATCHED = List.of(EventPublication.Status.PUBLISHED, EventPublication.Status.PROCESSING,
-            EventPublication.Status.FAILED, EventPublication.Status.RESUBMITTED);
+            EventPublication.Status.FAILED, EventPublication.Status.RESUBMITTED, EventPublication.Status.ABANDONED);
 
     private final ObjectProvider<MeterRegistry> registry;
 
