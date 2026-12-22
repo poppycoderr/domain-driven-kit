@@ -149,8 +149,9 @@ public class EventMaintenance implements SmartLifecycle {
     private void runSafely() {
         try {
             runOnce();
-        } catch (RuntimeException e) {
-            log.warn("Event maintenance round failed", e);
+        } catch (Throwable e) {
+            // 定时任务抛出任何异常后就不再被调度，Error 也不例外
+            log.error("Event maintenance round failed, will try again in the next round", e);
         }
     }
 
