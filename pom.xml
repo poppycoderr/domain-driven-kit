@@ -512,6 +512,8 @@
                             <deploymentName>${project.groupId}:${project.version}</deploymentName>
                             <autoPublish>false</autoPublish>
                             <waitUntil>validated</waitUntil>
+                            <!-- 只生成中央仓库必需的 MD5 和 SHA1：每月的文件数有上限，校验和也计入；scripts/check-central-quota.py 按这个设置估算 -->
+                            <checksums>required</checksums>
                             <!-- 示例应用不发布 -->
                             <excludeArtifacts>
                                 <excludeArtifact>ddk-examples</excludeArtifact>
