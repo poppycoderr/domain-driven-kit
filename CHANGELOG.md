@@ -16,7 +16,12 @@ DDK follows [Semantic Versioning](https://semver.org/) with the usual 0.x caveat
 ### Changed
 
 - springdoc 3.3.0 (from 3.2.1). In Kotlin applications, a property with a default value is now optional in request schemas, and a schema used for both requests and responses gets a copy with the `Request` suffix; `springdoc.model-converters.kotlin-request-schema-customizer.enabled=false` keeps the old documents. Java applications see only fixes.
-- Redisson stays on 4.8 in 1.x, because 4.9 moved a public type to another package. The concurrency starter's README describes the two watchdog defects that 4.9 fixes, how a lease time avoids them, and how an application can use 4.9.
+- Redisson stays on 4.8 in 1.x, because 4.9 moved a public type to another package. The concurrency starter's README describes a watchdog defect that 4.9 fixes, how a lease time avoids it, and how an application can use 4.9.
+
+### Fixed
+
+- `@AggregateLock` and `AggregateLocks` no longer leave a lock in Redis when the thread is interrupted, for example because its request was cancelled. An interrupt while the lock was being acquired, or an interrupt flag still set when the operation ended, left the lock held without a lease time until the application stopped, and other operations on that aggregate failed with `AGGREGATE_BUSY`. Affected: every release up to 1.3.0; a lease time avoids it there. An interrupt while acquiring now always throws `CancellationException`, as documented; it could be a `RedisException`.
+- `@Idempotent` removes the registration of a failed request when its thread was interrupted. The client's retry was rejected as a duplicate until the TTL.
 
 ## [1.3.0] - 2026-12-20
 

@@ -1,12 +1,14 @@
 package com.ddk.concurrency.starter;
 
 import com.ddk.concurrency.starter.config.DdkConcurrencyProperties.InsideTransaction;
+import com.ddk.concurrency.starter.internal.RedisReplies;
 import com.ddk.concurrency.starter.internal.TransactionState;
 import com.ddk.core.domain.Identifier;
 import com.ddk.core.exception.AggregateBusyException;
 import org.jspecify.annotations.Nullable;
 import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
+import org.redisson.client.RedisTimeoutException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -15,6 +17,8 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.CancellationException;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -26,6 +30,9 @@ import java.util.concurrent.TimeUnit;
 public class AggregateLocks {
 
     private static final Logger log = LoggerFactory.getLogger(AggregateLocks.class);
+
+    // Redisson 的约定：持有时间为 -1 时由看门狗续期
+    private static final long WATCHDOG = -1;
 
     private final RedissonClient redisson;
 
@@ -65,12 +72,15 @@ public class AggregateLocks {
     /**
      * @param leaseTime 持有锁的最长时间；为 {@code null} 时由 Redisson 的看门狗自动续期，直到执行结束
      * @throws AggregateBusyException 等待时间内没有拿到锁
-     * @throws CancellationException  等锁时线程被中断（例如应用关闭、任务被取消）；中断标志保留，操作没有执行
+     * @throws CancellationException  调用时或等锁时线程被中断（例如应用关闭、任务被取消）；中断标志保留，操作没有执行
      * @throws IllegalStateException  当前已经在事务里，并且配置为不允许在事务里面加锁
      */
     public <T, E extends Throwable> T execute(String type, Object id, Duration waitTime, @Nullable Duration leaseTime, Action<T, E> action)
             throws E {
         String name = lockName(type, id);
+        if (Thread.currentThread().isInterrupted()) {
+            throw cancelled(name, null);
+        }
         RLock lock = redisson.getLock(name);
         checkOutsideTransaction(lock, name);
         if (!acquire(lock, name, waitTime, leaseTime)) {
@@ -79,11 +89,18 @@ public class AggregateLocks {
         try {
             return action.run();
         } finally {
-            if (lock.isHeldByCurrentThread()) {
-                lock.unlock();
-            } else {
-                log.warn("Lock [{}] expired before the operation finished; raise the lease time or leave it to the watchdog", name);
-            }
+            release(lock, name);
+        }
+    }
+
+    /**
+     * 操作可能因为线程被中断而结束，中断标志还在：这时仍然要等到释放的结果，否则看门狗会一直为这把锁续期。
+     */
+    private static void release(RLock lock, String name) {
+        try {
+            RedisReplies.await(lock.unlockAsync(Thread.currentThread().threadId()));
+        } catch (IllegalMonitorStateException e) {
+            log.warn("Lock [{}] expired before the operation finished; raise the lease time or leave it to the watchdog", name);
         }
     }
 
@@ -129,18 +146,50 @@ public class AggregateLocks {
 
     /**
      * 中断不算锁被占用：被取消的操作不能报成「资源繁忙」，否则调用方会把它当成可以重试的冲突。
+     * <p>
+     * 用异步接口加锁，是为了在中断之后仍然知道结果：命令可能已经发出，Redis 随后授予的锁没有人释放，看门狗会一直续期。
+     * 这次加锁不取消，拿到之后立即释放；取消它的话，它可能吞掉一条释放通知，让本进程里其他等锁的线程多等。
      */
     private static boolean acquire(RLock lock, String name, Duration waitTime, @Nullable Duration leaseTime) {
+        long threadId = Thread.currentThread().threadId();
+        CompletableFuture<Boolean> attempt = lock.tryLockAsync(waitTime.toMillis(), leaseTime == null ? WATCHDOG : leaseTime.toMillis(),
+                TimeUnit.MILLISECONDS, threadId).toCompletableFuture();
         try {
-            return leaseTime == null
-                    ? lock.tryLock(waitTime.toMillis(), TimeUnit.MILLISECONDS)
-                    : lock.tryLock(waitTime.toMillis(), leaseTime.toMillis(), TimeUnit.MILLISECONDS);
+            return attempt.get();
         } catch (InterruptedException e) {
+            attempt.thenAccept(acquired -> {
+                if (acquired) {
+                    lock.unlockAsync(threadId);
+                }
+            });
             Thread.currentThread().interrupt();
-            CancellationException cancelled = new CancellationException("Interrupted while waiting for lock [" + name + "]");
-            cancelled.initCause(e);
-            throw cancelled;
+            throw cancelled(name, e);
+        } catch (CancellationException e) {
+            // 没有人取消这次加锁：等待时间在订阅释放通知的途中用完时，Redisson 会这样结束它
+            return false;
+        } catch (ExecutionException e) {
+            Throwable cause = e.getCause() == null ? e : e.getCause();
+            if (ranOutOfTimeSubscribing(cause)) {
+                return false;
+            }
+            throw RedisReplies.failure(cause);
         }
+    }
+
+    /**
+     * 等待时间在订阅释放通知的途中用完：锁被别人持有，算资源繁忙。Redisson 的同步加锁也这样处理。
+     */
+    private static boolean ranOutOfTimeSubscribing(Throwable failure) {
+        return failure instanceof RedisTimeoutException && failure.getMessage() != null
+                && failure.getMessage().startsWith("Unable to acquire subscription lock");
+    }
+
+    private static CancellationException cancelled(String name, @Nullable InterruptedException cause) {
+        CancellationException cancelled = new CancellationException("Interrupted while waiting for lock [" + name + "]");
+        if (cause != null) {
+            cancelled.initCause(cause);
+        }
+        return cancelled;
     }
 
     /**

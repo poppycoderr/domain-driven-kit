@@ -68,14 +68,20 @@ If no `RedissonClient` is available, calling an annotated method fails with an `
 | Transactions | The lock wraps the transaction of the annotated method: acquired before it begins, released after it commits or rolls back. A test checks that the lock is still held in `afterCommit` |
 | Reentrancy | The same thread can take the same lock again |
 
+### Interrupted operations
+
+A request that is cancelled interrupts its thread, and Redisson's blocking calls then fail at once, although Redis may already have carried out the command. The starter waits for Redis's answer regardless of the interrupt, so nothing stays behind:
+
+- **While acquiring**, the caller gets `CancellationException` right away. If Redis grants the lock after that, it is released immediately.
+- **When the operation ends** with the interrupt flag set, the lock is released, the result or exception is unchanged, and the flag is kept. The registration of a failed `@Idempotent` request is removed in the same way, so the client can retry.
+
+DDK 1.3.0 and earlier leave the lock in Redis in both cases, renewed until the application stops, and leave the registration until its TTL. There, set a lease time.
+
 ### Redisson 4.8 and 4.9
 
-DDK 1.x stays on Redisson 4.8, because 4.9 moved a public type (`DeduplicationMode`) to another package, and DDK 1.x takes no library update that makes applications change their code. Two watchdog defects that 4.9 fixes affect locks without a lease time:
+DDK 1.x stays on Redisson 4.8, because 4.9 moved a public type (`DeduplicationMode`) to another package, and DDK 1.x takes no library update that makes applications change their code.
 
-- **Interrupted while acquiring.** When the thread is interrupted while the acquire command is on its way, for example because its request was cancelled, the call fails but the lock may already be taken in Redis. Redisson 4.8 then keeps renewing it until the application stops, and every other operation on that aggregate gets `AGGREGATE_BUSY`. With 4.9 it expires after the watchdog timeout, 30 seconds by default.
-- **Taken again right after release.** When a thread releases a lock and takes the same one again while a renewal is running, Redisson 4.8 can stop renewing the new hold. The lock then expires while the method still runs.
-
-A lease time (`leaseTime`, or `ddk.concurrency.lock.lease-time`) avoids both, because the watchdog is not used: choose one longer than the slowest operation. Or use Redisson 4.9 in your application by declaring it as a direct dependency; DDK's tests pass with 4.9.0:
+Redisson 4.9 fixes one watchdog defect that affects locks without a lease time: when a thread releases a lock and takes the same one again while a renewal is running, 4.8 can stop renewing the new hold, and the lock expires while the method still runs. A lease time (`leaseTime`, or `ddk.concurrency.lock.lease-time`) longer than the slowest operation avoids it, because the watchdog is not used. Or declare Redisson 4.9 as a direct dependency of your application; DDK's tests pass with 4.9.0:
 
 ```xml
 <dependency>

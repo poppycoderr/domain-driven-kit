@@ -29,7 +29,8 @@ public class RequestRegistry {
      */
     public @Nullable Registration register(String scope, String key, Duration ttl) {
         Registration registration = new Registration(name(scope, key), UUID.randomUUID().toString());
-        boolean registered = redisson.<String>getBucket(registration.name(), StringCodec.INSTANCE).setIfAbsent(registration.token(), ttl);
+        boolean registered = RedisReplies.await(
+                redisson.<String>getBucket(registration.name(), StringCodec.INSTANCE).setIfAbsentAsync(registration.token(), ttl));
         return registered ? registration : null;
     }
 
@@ -39,7 +40,7 @@ public class RequestRegistry {
      * @return 是否删除了自己的登记
      */
     public boolean release(Registration registration) {
-        return redisson.<String>getBucket(registration.name(), StringCodec.INSTANCE).compareAndSet(registration.token(), null);
+        return RedisReplies.await(redisson.<String>getBucket(registration.name(), StringCodec.INSTANCE).compareAndSetAsync(registration.token(), null));
     }
 
     String name(String scope, String key) {
