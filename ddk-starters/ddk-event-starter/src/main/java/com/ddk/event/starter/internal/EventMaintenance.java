@@ -10,9 +10,13 @@ import org.springframework.modulith.events.CompletedEventPublications;
 import org.springframework.modulith.events.FailedEventPublications;
 import org.springframework.modulith.events.ResubmissionOptions;
 
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * 定时维护事件的持久化记录，全部通过 Spring Modulith 和 {@link IdempotentConsumer} 的公开接口完成，不直接改表：
@@ -39,6 +43,11 @@ public class EventMaintenance implements SmartLifecycle {
 
     private final MaintenanceLock lock;
 
+    /**
+     * 上一轮跳过的发布数量，只有持有维护锁的线程读写；不准确只会多读一次，不影响结果。
+     */
+    private volatile int exhausted;
+
     private @Nullable ScheduledExecutorService executor;
 
     public EventMaintenance(@Nullable FailedEventPublications failed, @Nullable CompletedEventPublications completed,
@@ -60,7 +69,7 @@ public class EventMaintenance implements SmartLifecycle {
 
     private void maintain() {
         if (settings.isResubmitFailed() && failed != null) {
-            step("resubmit failed publications", () -> failed.resubmit(resubmissionOptions(settings)));
+            step("resubmit failed publications", () -> resubmit(failed));
         }
         if (settings.getDeleteCompletedAfter().isPositive() && completed != null) {
             step("delete completed publications", () -> completed.deletePublicationsOlderThan(settings.getDeleteCompletedAfter()));
@@ -75,12 +84,41 @@ public class EventMaintenance implements SmartLifecycle {
         }
     }
 
-    static ResubmissionOptions resubmissionOptions(DdkEventProperties.Maintenance settings) {
-        ResubmissionOptions options = ResubmissionOptions.defaults()
-                .withMinAge(settings.getResubmitMinAge())
-                .withBatchSize(settings.getResubmitBatchSize());
+    /**
+     * 重投至多一批失败的发布，跳过已经到重投上限的。
+     * <p>
+     * Modulith 先按发布时间取出最早的 {@code batchSize} 条失败记录，再应用过滤条件。到上限的记录保持 FAILED，又总是最早的，
+     * 攒够一批之后就会占满每一次读取，后面的发布再也轮不到。所以这里数出跳过了多少条，读满了却没凑够一批时，
+     * 至少翻倍地多读，再来一次；跳过的数量留到下一轮，下一轮一次就能读够。
+     */
+    private void resubmit(FailedEventPublications publications) {
+        ResubmissionOptions options = ResubmissionOptions.defaults().withMinAge(settings.getResubmitMinAge());
+        int batchSize = settings.getResubmitBatchSize();
         int maxAttempts = settings.getResubmitMaxAttempts();
-        return maxAttempts > 0 ? options.withFilter(publication -> publication.getCompletionAttempts() < maxAttempts) : options;
+        if (maxAttempts <= 0) {
+            publications.resubmit(options.withBatchSize(batchSize));
+            return;
+        }
+        Set<UUID> resubmitted = new HashSet<>();
+        long wanted = (long) batchSize + exhausted;
+        int window;
+        int read;
+        do {
+            window = (int) Math.min(Integer.MAX_VALUE, wanted);
+            AtomicInteger seen = new AtomicInteger();
+            AtomicInteger skipped = new AtomicInteger();
+            publications.resubmit(options.withBatchSize(window).withFilter(publication -> {
+                seen.incrementAndGet();
+                if (publication.getCompletionAttempts() >= maxAttempts || resubmitted.contains(publication.getIdentifier())) {
+                    skipped.incrementAndGet();
+                    return false;
+                }
+                return resubmitted.size() < batchSize && resubmitted.add(publication.getIdentifier());
+            }));
+            read = seen.get();
+            exhausted = skipped.get();
+            wanted = Math.max(2L * window, (long) batchSize + exhausted);
+        } while (read == window && resubmitted.size() < batchSize);
     }
 
     private static void step(String name, Runnable action) {
