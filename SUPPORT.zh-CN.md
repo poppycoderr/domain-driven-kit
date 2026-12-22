@@ -10,7 +10,7 @@ DDK 由一个人维护：[@poppycoderr](https://github.com/poppycoderr)，AI 编
 
 ## 哪些版本会得到修复
 
-最新的次版本线会得到修复，以补丁版本发布。目前是 **1.2.x**。主版本发布后，它之前的最后一个次版本线还会在三个月内得到安全修复，这样拿到安全修复不需要先做一次有破坏性变更的升级：**0.12.x** 到 2027-02-13 为止。其他版本线不再修复，需要修复时请升级到最新版本线，按[升级指南](https://domaindrivenkit.com/ddk/upgrade)逐个版本升级。
+最新的次版本线会得到修复，以补丁版本发布。目前是 **1.3.x**。主版本发布后，它之前的最后一个次版本线还会在三个月内得到安全修复，这样拿到安全修复不需要先做一次有破坏性变更的升级：**0.12.x** 到 2027-02-13 为止。其他版本线不再修复，需要修复时请升级到最新版本线，按[升级指南](https://domaindrivenkit.com/ddk/upgrade)逐个版本升级。
 
 ## 测试过的环境
 
@@ -19,13 +19,13 @@ DDK 由一个人维护：[@poppycoderr](https://github.com/poppycoderr)，AI 编
 | | 测试过的版本 |
 |---|---|
 | JDK | 21 和 25 |
-| Spring Boot | 4.1（基于 4.1.3 构建） |
+| Spring Boot | 4.2（基于 4.2.1 构建） |
 | 数据库 | H2、MySQL 8.4、PostgreSQL 17 |
 | Redis | 7 |
 | RocketMQ | 5.5（服务端 5.5.0，客户端 5.5.1） |
 | Elasticsearch | 9.4（在 `ddk-mall` 里） |
-| DDK 依赖的库 | MyBatis-Plus 3.5.19、Redisson 4.8.0、ShedLock 7.12.0、Spring Modulith 2.1.3、Spring AI 2.0.3、springdoc 3.2.1 |
-| MCP 协议 | 2025-11-25，由 Spring AI 2.0.3 带来的 MCP Java SDK 2.1.0 协商，`McpToolInvocationTest` 检查这个值。2026-07-28 的修订还不支持，所以 MCP starter 仍是预览 |
+| DDK 依赖的库 | MyBatis-Plus 3.5.19、Redisson 4.8.0、ShedLock 7.12.0、Spring Modulith 2.2.0、Spring AI 2.1.1、springdoc 3.2.1 |
+| MCP 协议 | 2025-11-25，由 Spring AI 2.1.1 带来的 MCP Java SDK 2.2.1 协商，`McpToolInvocationTest` 检查这个值。SDK 把 2026-07-28 的修订做成单独的 API，Spring AI 的 MCP 服务端还没有使用，所以 MCP starter 仍是预览 |
 
 各模块验证到什么程度、有哪些已知限制，见[支持状态](./ROADMAP.zh-CN.md#支持状态)。1.0 中仍是实验性的部分，例如 MCP starter 和投影 SPI，见 [COMPATIBILITY.zh-CN.md](./COMPATIBILITY.zh-CN.md#10-中保持实验性)。虚拟线程下的语义见[虚拟线程](https://domaindrivenkit.com/ddk/core/virtual-threads)一页。
 

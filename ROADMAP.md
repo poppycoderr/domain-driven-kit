@@ -81,12 +81,14 @@ DDK has one version number, but its modules are not equally proven. Each one has
 | Archetypes (three and four layers) | Verified | Generated projects are built and tested in CI | |
 | `ddk-mall` | Verified, as a reference | MySQL, Redis, RocketMQ, Elasticsearch | Simulated payment channel; demo users in the `secure` profile |
 
-## Latest release: 1.2
+## Latest release: 1.3
 
-[1.2.0](https://github.com/poppycoderr/domain-driven-kit/releases/tag/v1.2.0), released on 2026-12-09. **Goal: a guardrail between bounded contexts, kept to what the evidence supports.** Everything is an addition, so upgrading from 1.1.x only changes the version.
+[1.3.0](https://github.com/poppycoderr/domain-driven-kit/releases/tag/v1.3.0), released on 2026-12-20. **Goal: Spring Boot 4.2, well before open-source support for 4.1 ends on 2027-07-31.** Upgrading from 1.2.x moves the Spring Boot parent to 4.2 together with the DDK version; no migration is needed.
 
-- [x] **Each table belongs to one context.** `ContextRules.tablesOwnedByOneContext` is an optional ArchGuard rule for modular monoliths: when two contexts map the same table with `@TableName`, both mapping classes are reported with a fix. Spring Modulith and the slice rules check only code dependencies, so a context that reads another one's table passed them. `ddk-mall` runs it; generated projects have one context and are not affected
-- [x] **Evidence before rules.** The evaluation task `layer4-order-points` makes two aggregates change together. Every passing agent run changed both in one transaction, as the requirement makes natural, so a rule of one aggregate per transaction would reject correct code and is not in 1.2. Agents already referred to other aggregates only by ID. The domain catalog moved to the candidate pool for the same reason: agents passed every task without one
+- [x] **Spring Boot 4.2, Spring AI 2.1, Spring Modulith 2.2.** Projects generated from the 1.2.0 archetypes pass their tests after the upgrade, and the data that 1.2.0 wrote reads back unchanged
+- [x] **DDK keeps its own retry limit.** With `resubmit-max-attempts`, a publication stays `FAILED`, so existing alerts keep working. Spring Modulith 2.2's abandon policy is an alternative, and `ddk.event.publications` counts `abandoned` for applications that choose it
+
+The MCP starter stays a preview: Spring AI 2.1.1's MCP server still negotiates 2025-11-25, not the 2026-07-28 revision.
 
 ## Candidate pool
 
@@ -121,6 +123,7 @@ No order and no dates. An item moves into a release when there is a concrete nee
 | 1.0 | The freeze: the verified API, configuration, data formats and platform under strict semantic versioning; the Seata starter removed, `BeanMapper`, `EnumMapper` rejecting unknown values, a final `Operator` |
 | 1.1 | Failures and tenants: a way out for messages and publications that keep failing, tenant-scoped cache, idempotency and rate-limit keys, an expiry index for the processed message table, dashboards and alert rules, the tracer starter out of preview, reproducible builds, an evaluation set for coding agents |
 | 1.2 | Guardrails between contexts: a rule that each table is mapped by one bounded context; aggregate-level rules and the domain catalog left out on the evidence of the agent evaluation |
+| 1.3 | Spring Boot 4.2, Spring AI 2.1 and Spring Modulith 2.2; DDK's own retry limit for event publications kept |
 
 ## Non-goals
 

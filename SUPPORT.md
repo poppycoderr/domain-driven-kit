@@ -10,7 +10,7 @@ DDK is maintained by one person, [@poppycoderr](https://github.com/poppycoderr),
 
 ## Versions that get fixes
 
-The newest minor release line gets fixes, as patch releases. Today that is **1.2.x**. When a major release comes out, the last minor line before it still gets security fixes for three months, so that a security fix never requires an upgrade with breaking changes: **0.12.x** gets them until 2027-02-13. Other lines get no fixes, so a fix needs an upgrade to the newest line, following the [upgrade guide](https://domaindrivenkit.com/ddk/upgrade) one release step at a time.
+The newest minor release line gets fixes, as patch releases. Today that is **1.3.x**. When a major release comes out, the last minor line before it still gets security fixes for three months, so that a security fix never requires an upgrade with breaking changes: **0.12.x** gets them until 2027-02-13. Other lines get no fixes, so a fix needs an upgrade to the newest line, following the [upgrade guide](https://domaindrivenkit.com/ddk/upgrade) one release step at a time.
 
 ## What DDK is tested against
 
@@ -19,13 +19,13 @@ Every change runs the full test suite in CI on these versions. Other versions ma
 | | Tested |
 |---|---|
 | JDK | 21 and 25 |
-| Spring Boot | 4.1 (built against 4.1.3) |
+| Spring Boot | 4.2 (built against 4.2.1) |
 | Databases | H2, MySQL 8.4, PostgreSQL 17 |
 | Redis | 7 |
 | RocketMQ | 5.5 (server 5.5.0, client 5.5.1) |
 | Elasticsearch | 9.4 (in `ddk-mall`) |
-| Libraries DDK builds on | MyBatis-Plus 3.5.19, Redisson 4.8.0, ShedLock 7.12.0, Spring Modulith 2.1.3, Spring AI 2.0.3, springdoc 3.2.1 |
-| MCP protocol | 2025-11-25, negotiated by the MCP Java SDK 2.1.0 that Spring AI 2.0.3 brings; `McpToolInvocationTest` checks it. The 2026-07-28 revision is not supported yet, so the MCP starter stays a preview |
+| Libraries DDK builds on | MyBatis-Plus 3.5.19, Redisson 4.8.0, ShedLock 7.12.0, Spring Modulith 2.2.0, Spring AI 2.1.1, springdoc 3.2.1 |
+| MCP protocol | 2025-11-25, negotiated by the MCP Java SDK 2.2.1 that Spring AI 2.1.1 brings; `McpToolInvocationTest` checks it. The SDK has the 2026-07-28 revision as a separate API that Spring AI's MCP server does not use yet, so the MCP starter stays a preview |
 
 How thoroughly each module is verified, and its known limits, is in the [support matrix](./ROADMAP.md#support-status). The parts that stay experimental in 1.0, such as the MCP starter and the projection SPI, are listed in [COMPATIBILITY.md](./COMPATIBILITY.md#experimental-in-10). The semantics on virtual threads are on the [virtual threads page](https://domaindrivenkit.com/ddk/core/virtual-threads).
 
