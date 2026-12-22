@@ -10,6 +10,14 @@ permissions:
   id-token: write
   attestations: write
 
+env:
+  # Maven Central 限流返回 429 时，由 Maven 按递增的间隔重试。默认只重试 3 次、间隔 5 秒起，
+  # pom 改动后缓存为空、几个作业同时下载时不够；一个文件最多等 6 分钟左右
+  MAVEN_ARGS: >-
+    -Daether.connector.http.retryHandler.count=8
+    -Daether.connector.http.retryHandler.interval=10000
+    -Daether.connector.http.retryHandler.intervalMax=120000
+
 jobs:
   release:
     runs-on: ubuntu-latest
