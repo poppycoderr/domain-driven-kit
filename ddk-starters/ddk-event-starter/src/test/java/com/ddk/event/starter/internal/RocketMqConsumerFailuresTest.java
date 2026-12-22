@@ -2,6 +2,7 @@ package com.ddk.event.starter.internal;
 
 import com.ddk.event.starter.consumer.IntegrationEventConsumer;
 import com.ddk.event.starter.consumer.IntegrationEventDispatcher;
+import com.ddk.event.starter.consumer.ReceivedEvent;
 import com.ddk.event.starter.consumer.UndeliverableEvent;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -9,9 +10,11 @@ import org.apache.rocketmq.common.message.MessageExt;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.stubbing.Answer;
 import org.springframework.beans.factory.support.StaticListableBeanFactory;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
@@ -20,6 +23,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -44,12 +48,14 @@ class RocketMqConsumerFailuresTest {
         when(consumer.group()).thenReturn("inventory");
         when(consumer.source()).thenReturn("orders:placed");
         when(dispatcher.consumers()).thenReturn(List.of(consumer));
-        doAnswer(invocation -> {
+        Answer<Integer> answer = invocation -> {
             if (failing.get()) {
                 throw new IllegalStateException("payload does not match");
             }
             return 0;
-        }).when(dispatcher).dispatch(anyString(), anyString(), any(), anyMap(), anyString());
+        };
+        doAnswer(answer).when(dispatcher).dispatch(anyString(), anyString(), any(), anyMap(), anyString());
+        doAnswer(answer).when(dispatcher).dispatchToEach(anyString(), anyString(), any(), anyMap(), anyString());
     }
 
     @Test
@@ -126,6 +132,67 @@ class RocketMqConsumerFailuresTest {
         });
         assertThat(consumers.consecutiveFailures("inventory")).isZero();
         assertThat(output).contains("handed it to the UndeliverableEventHandler and moved on");
+    }
+
+    @Test
+    @DisplayName("交出去之前，组里每个消费方都执行过：一个一直失败，不会让排在后面的漏掉这条消息")
+    void everyConsumerOfTheGroupSeesTheMessageBeforeItIsHandedOver() {
+        RecordingConsumer broken = new RecordingConsumer("broken", true);
+        RecordingConsumer healthy = new RecordingConsumer("healthy", false);
+        IntegrationEventDispatcher real = new IntegrationEventDispatcher(List.of(broken, healthy), JsonMapper.builder().build(), null);
+        List<UndeliverableEvent> handed = new ArrayList<>();
+        RocketMqEventConsumers consumers = new RocketMqEventConsumers(real, "localhost:9876", true, 2, handed::add);
+
+        assertThat(consumers.consume("inventory", List.of(message(1, 0)))).isFalse();
+        assertThat(healthy.handled).as("the message comes back, so the first failure stops here").isZero();
+
+        assertThat(consumers.consume("inventory", List.of(message(1, 1)))).isTrue();
+        assertThat(healthy.handled).isEqualTo(1);
+        assertThat(broken.handled).isEqualTo(2);
+        assertThat(handed).singleElement().satisfies(event -> assertThat(event.lastFailure()).hasMessage("broken failed"));
+    }
+
+    private static final class RecordingConsumer implements IntegrationEventConsumer<Map<String, Object>> {
+
+        private final String id;
+
+        private final boolean fails;
+
+        private int handled;
+
+        RecordingConsumer(String id, boolean fails) {
+            this.id = id;
+            this.fails = fails;
+        }
+
+        @Override
+        public String group() {
+            return "inventory";
+        }
+
+        @Override
+        public String source() {
+            return "orders:placed";
+        }
+
+        @Override
+        public String consumerId() {
+            return id;
+        }
+
+        @Override
+        @SuppressWarnings("unchecked")
+        public Class<Map<String, Object>> payloadType() {
+            return (Class<Map<String, Object>>) (Class<?>) Map.class;
+        }
+
+        @Override
+        public void handle(ReceivedEvent<Map<String, Object>> event) {
+            handled++;
+            if (fails) {
+                throw new IllegalStateException(id + " failed");
+            }
+        }
     }
 
     @Test
