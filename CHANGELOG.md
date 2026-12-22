@@ -19,6 +19,7 @@ DDK follows [Semantic Versioning](https://semver.org/) with the usual 0.x caveat
 - A lock that cannot be released, for example because Redis times out, no longer turns a finished operation into a failure. The caller got the Redis exception instead of the result, and `@Idempotent` removed the registration, so a retry ran the same request a second time. The result, or the operation's own exception, now reaches the caller, and the release failure is logged.
 - Publications that reached `ddk.event.maintenance.resubmit-max-attempts` no longer keep others from being resubmitted. They stay `FAILED` and are the oldest, so once there were `resubmit-batch-size` of them (100 by default) they filled every batch, and no other failed publication was resubmitted. Applications that do not set the limit were not affected.
 - An `Error` such as `NoClassDefFoundError` during a projection refresh, a round of event maintenance or a sample of the publication counts no longer stops the schedule until the application restarts. It is logged, and the next round runs.
+- `IdempotentConsumer.purgeOlderThan` ends when it is called inside a repeatable-read transaction and another instance has already deleted the records. It used to loop without end; scheduled maintenance runs outside a transaction and was not affected.
 
 ## [1.3.1] - 2026-12-22
 

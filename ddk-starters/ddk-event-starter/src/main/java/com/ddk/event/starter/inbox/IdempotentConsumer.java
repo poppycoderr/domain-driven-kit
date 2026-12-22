@@ -123,6 +123,7 @@ public class IdempotentConsumer {
      * <p>
      * 每批先经到期索引取出至多 {@code batchSize} 条过期记录的主键，再按主键删除。不在调用方的事务里时每批各自提交，
      * 积压很多时也不会一条语句长时间锁住大量行；多个实例同时清理也安全，只是有的批次删得少一些。
+     * 一批一条也没删掉时停下，剩下的留给下次：在可重复读的事务里，别的实例已经删掉的记录仍然查得到，继续循环不会结束。
      *
      * @return 删除的记录数
      * @throws IllegalArgumentException {@code batchSize} 小于 1
@@ -133,14 +134,14 @@ public class IdempotentConsumer {
         }
         Timestamp cutoff = Timestamp.from(clock.instant().minus(age));
         int purged = 0;
+        int deleted;
         List<String[]> keys;
         do {
             keys = jdbc.query("SELECT consumer, message_id FROM " + table + " WHERE processed_at < ? LIMIT " + batchSize,
                     (rs, row) -> new String[] {rs.getString(1), rs.getString(2)}, cutoff);
-            if (!keys.isEmpty()) {
-                purged += deleteExpired(keys, cutoff);
-            }
-        } while (keys.size() == batchSize);
+            deleted = keys.isEmpty() ? 0 : deleteExpired(keys, cutoff);
+            purged += deleted;
+        } while (deleted > 0 && keys.size() == batchSize);
         return purged;
     }
 
