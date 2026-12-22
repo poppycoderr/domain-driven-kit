@@ -37,6 +37,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -253,7 +254,69 @@ class ConcurrencyRedisIntegrationTest {
         assertThat(ran).hasValue(0);
         release.countDown();
         holder.get(10, TimeUnit.SECONDS);
-        assertThat(redisson.getLock("it:lock:order:7").isLocked()).isFalse();
+        // 被放弃的那次加锁仍在排队：持有者释放后它拿到锁并立即释放
+        await().atMost(Duration.ofSeconds(5)).until(() -> !redisson.getLock("it:lock:order:7").isLocked());
+    }
+
+    @Test
+    @DisplayName("加锁命令在途中时被中断：要么执行完，要么按取消处理，锁都不会留在 Redis 里")
+    void interruptionWhileAcquiringLeavesNoLock() throws Exception {
+        List<Throwable> unexpected = new CopyOnWriteArrayList<>();
+        for (int i = 0; i < 40; i++) {
+            long id = i;
+            Thread caller = new Thread(() -> {
+                try {
+                    locks.execute("order", id, () -> null);
+                } catch (CancellationException expected) {
+                    // 被取消，操作没有执行
+                } catch (Throwable e) {
+                    unexpected.add(e);
+                }
+            });
+            caller.start();
+            // 错开中断的时刻，覆盖命令发出前、途中和返回后
+            long until = System.nanoTime() + (id % 20) * 50_000L;
+            while (System.nanoTime() < until) {
+                Thread.onSpinWait();
+            }
+            caller.interrupt();
+            caller.join();
+        }
+
+        assertThat(unexpected).isEmpty();
+        await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> assertThat(redisson.getKeys().getKeysByPattern("it:lock:*")).isEmpty());
+    }
+
+    @Test
+    @DisplayName("操作结束时线程带着中断标志：结果照常返回，锁照常释放，标志保留")
+    void releasesTheLockWhenTheOperationWasInterrupted() {
+        String result;
+        boolean interrupted;
+        try {
+            result = locks.execute("order", 8L, () -> {
+                Thread.currentThread().interrupt();
+                return "done";
+            });
+        } finally {
+            interrupted = Thread.interrupted();
+        }
+
+        assertThat(result).isEqualTo("done");
+        assertThat(interrupted).isTrue();
+        assertThat(redisson.getLock("it:lock:order:8").isLocked()).isFalse();
+    }
+
+    @Test
+    @DisplayName("请求执行中被取消：登记被撤销，同一个请求可以重试")
+    void cancelledRequestsCanBeRetried() {
+        try {
+            assertThatThrownBy(() -> orders.submitCancelled("r-cancelled")).isInstanceOf(CancellationException.class)
+                    .satisfies(failure -> assertThat(failure.getSuppressed()).isEmpty());
+        } finally {
+            Thread.interrupted();
+        }
+
+        assertThat(redisson.getKeys().getKeysByPattern("it:idempotent:*")).isEmpty();
     }
 
     @Test
@@ -482,6 +545,12 @@ class ConcurrencyRedisIntegrationTest {
         @Idempotent(key = "#requestId")
         String submit(String requestId, int quantity) {
             return "submitted " + quantity;
+        }
+
+        @Idempotent(key = "#requestId")
+        String submitCancelled(String requestId) {
+            Thread.currentThread().interrupt();
+            throw new CancellationException("client went away");
         }
 
         @Idempotent(key = "#requestId", scope = "checkout", ttl = "30s")
