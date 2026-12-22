@@ -68,6 +68,31 @@ If no `RedissonClient` is available, calling an annotated method fails with an `
 | Transactions | The lock wraps the transaction of the annotated method: acquired before it begins, released after it commits or rolls back. A test checks that the lock is still held in `afterCommit` |
 | Reentrancy | The same thread can take the same lock again |
 
+### Interrupted operations
+
+A request that is cancelled interrupts its thread, and Redisson's blocking calls then fail at once, although Redis may already have carried out the command. The starter waits for Redis's answer regardless of the interrupt, so nothing stays behind:
+
+- **While acquiring**, the caller gets `CancellationException` right away. If Redis grants the lock after that, it is released immediately.
+- **When the operation ends** with the interrupt flag set, the lock is released, the result or exception is unchanged, and the flag is kept. The registration of a failed `@Idempotent` request is removed in the same way, so the client can retry.
+
+DDK 1.3.0 and earlier leave the lock in Redis in both cases, renewed until the application stops, and leave the registration until its TTL. There, set a lease time.
+
+### Redisson 4.8 and 4.9
+
+DDK 1.x stays on Redisson 4.8, because 4.9 moved a public type (`DeduplicationMode`) to another package, and DDK 1.x takes no library update that makes applications change their code.
+
+Redisson 4.9 fixes one watchdog defect that affects locks without a lease time: when a thread releases a lock and takes the same one again while a renewal is running, 4.8 can stop renewing the new hold, and the lock expires while the method still runs. A lease time (`leaseTime`, or `ddk.concurrency.lock.lease-time`) longer than the slowest operation avoids it, because the watchdog is not used. Or declare Redisson 4.9 as a direct dependency of your application; DDK's tests pass with 4.9.0:
+
+```xml
+<dependency>
+    <groupId>org.redisson</groupId>
+    <artifactId>redisson</artifactId>
+    <version>4.9.0</version>
+</dependency>
+```
+
+### Optimistic locking and transactions
+
 Optimistic locking stays in place. It guarantees that two writers never overwrite each other; the aggregate lock makes them queue, so the second one does not do its work only to have it rejected at commit.
 
 The lock only wraps the transaction when the annotated method starts it. If the caller is already inside a transaction, the lock would be released before that outer transaction commits, and the next holder would read data from before the commit. DDK refuses to take a lock in that position:

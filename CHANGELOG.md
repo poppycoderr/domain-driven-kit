@@ -13,6 +13,11 @@ DDK follows [Semantic Versioning](https://semver.org/) with the usual 0.x caveat
 
 ## [Unreleased]
 
+### Fixed
+
+- `@AggregateLock` and `AggregateLocks` no longer leave a lock in Redis when the thread is interrupted, for example because its request was cancelled. An interrupt while the lock was being acquired, or an interrupt flag still set when the operation ended, left the lock held without a lease time until the application stopped, and other operations on that aggregate failed with `AGGREGATE_BUSY`. Affected: every release up to 1.3.0; a lease time avoids it there. An interrupt while acquiring now always throws `CancellationException`, as documented; it could be a `RedisException`.
+- `@Idempotent` removes the registration of a failed request when its thread was interrupted. The client's retry was rejected as a duplicate until the TTL.
+
 ## [1.3.0] - 2026-12-20
 
 Spring Boot 4.2. DDK is built on Spring Boot 4.2.1, Spring AI 2.1.1 and Spring Modulith 2.2.0, seven months before open-source support for Boot 4.1 ends on 2027-07-31. An application moves its Spring Boot parent to 4.2 together with DDK 1.3; nothing else needs to change. Spring Modulith's JDBC schema is the same, so no migration is needed, and the data that 1.2.0 wrote reads back unchanged. DDK keeps its own retry limit for event publications rather than switching to Spring Modulith 2.2's new abandon policy, so failed publications stay `FAILED` and existing alerts keep working; a new `abandoned` count covers applications that choose Modulith's setting. Projects generated from the 1.2.0 archetypes pass their tests after the upgrade.
