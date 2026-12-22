@@ -13,6 +13,10 @@ DDK follows [Semantic Versioning](https://semver.org/) with the usual 0.x caveat
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-22
+
+A bug fix release for `ddk-concurrency-starter`. When a thread was interrupted, for example because its request was cancelled or the application was shutting down, an aggregate lock could stay in Redis until the application stopped, and a failed `@Idempotent` request could keep its registration. Applications that use `@AggregateLock` or `AggregateLocks` without a lease time, or `@Idempotent`, should upgrade. Nothing needs to change in the application, and 1.3.0 and 1.3.1 instances can run side by side: lock names, Redis data and the public API are the same.
+
 ### Fixed
 
 - `@AggregateLock` and `AggregateLocks` no longer leave a lock in Redis when the thread is interrupted, for example because its request was cancelled. An interrupt while the lock was being acquired, or an interrupt flag still set when the operation ended, left the lock held without a lease time until the application stopped, and other operations on that aggregate failed with `AGGREGATE_BUSY`. Affected: every release up to 1.3.0; a lease time avoids it there. An interrupt while acquiring now always throws `CancellationException`, as documented; it could be a `RedisException`.
@@ -420,7 +424,8 @@ The first release: the DDD foundation on a Spring Boot 4.1 baseline.
 Starter implementation classes live in `com.ddk.<starter>.starter.internal` packages and are not public API: `CacheInvalidationListener`, `CacheInvalidationMessage`, `RedisCacheInvalidationPublisher`, `MicrometerCacheMetrics`, `JitteredTtlFunction`, `SpringDomainEventPublisher` and `TraceIdResponseFilter`. Generated projects check this with `DDK_INTERNALS_MUST_NOT_BE_USED`.
 - The springdoc dependency from `ddk-web-starter`; add it in the application when API docs are needed
 
-[Unreleased]: https://github.com/poppycoderr/domain-driven-kit/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/poppycoderr/domain-driven-kit/compare/v1.3.1...HEAD
+[1.3.1]: https://github.com/poppycoderr/domain-driven-kit/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/poppycoderr/domain-driven-kit/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/poppycoderr/domain-driven-kit/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/poppycoderr/domain-driven-kit/compare/v1.0.1...v1.1.0
