@@ -14,7 +14,10 @@ import org.springframework.modulith.events.EventPublication;
 import org.springframework.modulith.events.ResubmissionOptions;
 
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -22,6 +25,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -43,19 +48,59 @@ class EventMaintenanceTest {
     @Test
     @DisplayName("设置了重投上限时只重投尝试次数还没到上限的发布；不设时全部重投")
     void resubmitsOnlyBelowTheAttemptLimit() {
-        EventPublication twice = mock(EventPublication.class);
-        when(twice.getCompletionAttempts()).thenReturn(2);
-        EventPublication thrice = mock(EventPublication.class);
-        when(thrice.getCompletionAttempts()).thenReturn(3);
-
-        assertThat(EventMaintenance.resubmissionOptions(settings).getFilter().test(thrice)).isTrue();
+        List<EventPublication> publications = List.of(publication(3), publication(2));
+        assertThat(resubmittedInOneRound(publications)).containsExactlyElementsOf(publications);
 
         settings.setResubmitMaxAttempts(3);
-        assertThat(EventMaintenance.resubmissionOptions(settings).getFilter().test(twice)).isTrue();
-        assertThat(EventMaintenance.resubmissionOptions(settings).getFilter().test(thrice)).isFalse();
+        assertThat(resubmittedInOneRound(publications)).containsExactly(publications.get(1));
 
         settings.setResubmitMaxAttempts(-1);
         assertThatThrownBy(settings::validate).hasMessageContaining("resubmit-max-attempts");
+    }
+
+    @Test
+    @DisplayName("到上限的发布总是最早的：它们占满一批时，后面的发布照样重投，每轮仍然至多一批，每条至多一次")
+    void exhaustedPublicationsDoNotCrowdOutTheOthers() {
+        settings.setResubmitMaxAttempts(3);
+        settings.setResubmitBatchSize(2);
+        List<EventPublication> publications = new ArrayList<>();
+        for (int i = 0; i < 9; i++) {
+            publications.add(publication(3));
+        }
+        List<EventPublication> waiting = List.of(publication(1), publication(1), publication(1));
+        publications.addAll(waiting);
+        EventMaintenance maintenance = new EventMaintenance(failed, null, null, settings, MaintenanceLock.NONE);
+
+        assertThat(resubmittedInOneRound(maintenance, publications)).containsExactly(waiting.get(0), waiting.get(1));
+
+        clearInvocations(failed);
+        assertThat(resubmittedInOneRound(maintenance, publications)).hasSize(2);
+        verify(failed, times(1)).resubmit(any());
+    }
+
+    private List<EventPublication> resubmittedInOneRound(List<EventPublication> publications) {
+        return resubmittedInOneRound(new EventMaintenance(failed, null, null, settings, MaintenanceLock.NONE), publications);
+    }
+
+    /**
+     * 和 Spring Modulith 一样：先取最早的 batchSize 条，再过滤。
+     */
+    private List<EventPublication> resubmittedInOneRound(EventMaintenance maintenance, List<EventPublication> publications) {
+        List<EventPublication> resubmitted = new ArrayList<>();
+        doAnswer(invocation -> {
+            ResubmissionOptions options = invocation.getArgument(0);
+            publications.stream().limit(options.getBatchSize()).filter(options.getFilter()).forEach(resubmitted::add);
+            return null;
+        }).when(failed).resubmit(any());
+        maintenance.runOnce();
+        return resubmitted;
+    }
+
+    private static EventPublication publication(int attempts) {
+        EventPublication publication = mock(EventPublication.class);
+        when(publication.getIdentifier()).thenReturn(UUID.randomUUID());
+        when(publication.getCompletionAttempts()).thenReturn(attempts);
+        return publication;
     }
 
     @Test
