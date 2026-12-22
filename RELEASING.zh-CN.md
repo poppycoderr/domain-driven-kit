@@ -9,6 +9,13 @@
 1. `main` 的 CI 是绿的，并且已经包含这次发布的全部内容。
 2. 用一个 PR 把 `CHANGELOG.md` 的 `[Unreleased]` 改成 `[X.Y.Z] - YYYY-MM-DD`，补上概述段落和对比链接。发布说明就取自这一节。
 3. 文档站的升级指南有这个版本的一节，并且在用上一个版本生成的项目上演练过。
+4. 确认中央仓库这个月还能接受一次发布：
+
+   ```bash
+   python3 scripts/check-central-quota.py
+   ```
+
+   中央仓库[限制](https://central.sonatype.org/publish/maven-central-publishing-limits/)每个组织每个自然月发布的文件数和版本数，签名和校验和也计入。超过上限时会拒绝发布，而那时 tag 和 GitHub Release 已经公开。脚本把下一次发布加到本月已发布的数量上。默认上限取官方公布的第 90 百分位；请与 [Usage Center](https://central.sonatype.com/publishing/usage) 核对，不一致时用 `--file-limit` 或 `--release-limit` 指定。检查失败就不要打 tag：与下一次发布合并，等到下个月，或者在紧急修复时先向 central-support@sonatype.com 申请提高上限。
 
 ## 二、打 tag：GitHub Release
 
@@ -126,6 +133,10 @@ python3 scripts/check-release-checksums.py X.Y.Z
 3. 等到 `VALIDATED`，再按上一节检查并发布。
 
 0.10.0 就是这样发布的；它的部署名称是在 Portal 上手动填写的，当时 profile 还没有设定 `deploymentName`。
+
+### Publish 被拒绝时
+
+达到每月上限时，保留已校验的部署，等每月 1 日重置或 Sonatype 提高上限后再按 **Publish**。在那之前，`scripts/ddk.sh` 会安装它的上一个版本，README 和文档站也仍指向上一个版本。
 
 ## 四、发布之后
 
