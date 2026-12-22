@@ -86,21 +86,33 @@ public class AggregateLocks {
         if (!acquire(lock, name, waitTime, leaseTime)) {
             throw new AggregateBusyException(type);
         }
+        T result;
         try {
-            return action.run();
-        } finally {
-            release(lock, name);
+            result = action.run();
+        } catch (Throwable failure) {
+            release(lock, name, failure);
+            throw failure;
         }
+        release(lock, name, null);
+        return result;
     }
 
     /**
      * 操作可能因为线程被中断而结束，中断标志还在：这时仍然要等到释放的结果，否则看门狗会一直为这把锁续期。
+     * <p>
+     * 释放失败不改变操作的结果：操作已经做完，事务可能已经提交，报成失败会让调用方重试一件做过的事，
+     * {@code @Idempotent} 也会因此撤销登记。Redisson 不论释放成败都停止续期，锁在剩余的持有时间之后自己过期。
      */
-    private static void release(RLock lock, String name) {
+    private static void release(RLock lock, String name, @Nullable Throwable failure) {
         try {
             RedisReplies.await(lock.unlockAsync(Thread.currentThread().threadId()));
         } catch (IllegalMonitorStateException e) {
             log.warn("Lock [{}] expired before the operation finished; raise the lease time or leave it to the watchdog", name);
+        } catch (RuntimeException e) {
+            log.warn("Could not release lock [{}]; it is no longer renewed and expires on its own", name, e);
+            if (failure != null) {
+                failure.addSuppressed(e);
+            }
         }
     }
 
