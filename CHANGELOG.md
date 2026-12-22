@@ -13,6 +13,10 @@ DDK follows [Semantic Versioning](https://semver.org/) with the usual 0.x caveat
 
 ## [Unreleased]
 
+### Fixed
+
+- The projection starter creates its pending table when another database or schema on the same server, visible to the same account, already has a table of that name. Startup used to take the other application's table for its own and create nothing, and the first `markDirty` then failed and rolled back the business transaction. This happened when several services share a MySQL or PostgreSQL account. The expiry index of the processed message table was skipped in the same way. Affected: 0.9.0 to 1.3.1 for the table, 1.1.0 to 1.3.1 for the index; an account that sees only its own database avoids both. A table name with a prefix, such as `ops.ddk_projection_pending`, now names the database on MySQL.
+
 ## [1.3.1] - 2026-12-22
 
 A bug fix release for `ddk-concurrency-starter`. When a thread was interrupted, for example because its request was cancelled or the application was shutting down, an aggregate lock could stay in Redis until the application stopped, and a failed `@Idempotent` request could keep its registration. Applications that use `@AggregateLock` or `AggregateLocks` without a lease time, or `@Idempotent`, should upgrade. Nothing needs to change in the application, and 1.3.0 and 1.3.1 instances can run side by side: lock names, Redis data and the public API are the same.
