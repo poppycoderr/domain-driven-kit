@@ -93,6 +93,19 @@ class AggregateLocksTest {
     }
 
     @Test
+    @DisplayName("释放锁时 Redis 没有回应：成功的操作照常返回结果，失败的操作仍抛出自己的异常，释放的异常附在它上面")
+    void aFailedReleaseDoesNotChangeTheOutcome() {
+        attempt.complete(true);
+        RedisException down = new RedisResponseTimeoutException("Redis server response timeout");
+        when(lock.unlockAsync(anyLong())).thenReturn(new CompletableFutureWrapper<>(down));
+
+        assertThat(locks.<String, RuntimeException>execute("order", 1L, () -> "done")).isEqualTo("done");
+        assertThatThrownBy(() -> locks.execute("order", 1L, () -> {
+            throw new IllegalStateException("order already shipped");
+        })).hasMessage("order already shipped").satisfies(failure -> assertThat(failure.getSuppressed()).containsExactly(down));
+    }
+
+    @Test
     @DisplayName("等待时间在订阅锁的释放通知时用完，算资源繁忙；Redis 没有回应仍按故障抛出")
     void tellsWaitingTooLongFromAFailure() {
         attempt.completeExceptionally(new RedisTimeoutException("Unable to acquire subscription lock after 3000ms. "));
