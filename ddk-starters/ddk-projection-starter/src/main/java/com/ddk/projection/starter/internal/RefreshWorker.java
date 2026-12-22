@@ -99,6 +99,9 @@ public class RefreshWorker implements SmartLifecycle {
             drain();
         } catch (RuntimeException e) {
             log.warn("Could not process pending projection refreshes, will try again at the next sweep", e);
+        } catch (Throwable e) {
+            // 定时任务抛出任何异常后就不再被调度，Error 也不例外；没处理完的标记在租约过期后再次被领取
+            log.error("Processing pending projection refreshes failed with an error, will try again at the next sweep", e);
         }
     }
 
