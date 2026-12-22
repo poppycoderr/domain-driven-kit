@@ -6,7 +6,8 @@
 # main branch with a snapshot under com.domaindrivenkit; later a release tag that is on Maven Central),
 # and a stub "mvn" stands in for Maven: "install" records the version as installed artifacts, "dependency:get" records
 # a download from Maven Central, "archetype:generate" writes the version it was asked for into the generated project.
-# A stub "java" reports the JDK version in FAKE_JAVA. Everything lives in a temporary directory; the real ~/.ddk and
+# A stub "java" reports the JDK version in FAKE_JAVA, and a stub "curl" answers whether a release is on Maven Central:
+# 404 for the version in FAKE_UNPUBLISHED, no answer at all when FAKE_CENTRAL_DOWN is set. Everything lives in a temporary directory; the real ~/.ddk and
 # ~/.m2 are never touched.
 #
 #   scripts/test-ddk.sh
@@ -94,6 +95,12 @@ cat > "$BIN/java" <<'JAVA'
 printf 'openjdk version "%s" 2025-10-21 LTS\n' "${FAKE_JAVA:-21.0.9}" >&2
 JAVA
 chmod +x "$BIN/java"
+cat > "$BIN/curl" <<'CURL'
+#!/usr/bin/env bash
+if [[ -n "${FAKE_CENTRAL_DOWN:-}" ]]; then printf '000'; exit 6; fi
+if [[ -n "${FAKE_UNPUBLISHED:-}" && "$*" == *"/$FAKE_UNPUBLISHED/"* ]]; then printf '404'; else printf '200'; fi
+CURL
+chmod +x "$BIN/curl"
 
 export PATH="$BIN:$PATH" FAKE_M2="$M2" DDK_REPO="file://$REPO" DDK_HOME="$WORK/ddk-home"
 cd "$WORK"
@@ -141,5 +148,11 @@ check "the newest release on Maven Central is downloaded, not built" "0.10.0 8 2
 check "it is generated from com.domaindrivenkit" "com.domaindrivenkit" "$(cat p14/ddk-group)"
 check "a second project reuses the download" "0.10.0 8 2" "$(new p15) $(installs) $(downloads)"
 check "an empty home gets a release from Maven Central" "0.10.0 8 4" "$(DDK_HOME="$WORK/fresh-home" new p16) $(installs) $(downloads)"
+
+write_version 0.11.0-SNAPSHOT && git -C "$REPO" tag v0.11.0
+check "a tag that is not on Maven Central yet is skipped" "0.10.0" "$(FAKE_UNPUBLISHED=0.11.0 new p17)"
+grep -q "0.11.0 is not on Maven Central yet" "$WORK/stderr" && explained=yes || explained=no
+check "the skipped release is named" "yes" "$explained"
+check "when Maven Central cannot be asked, the newest tag is used" "0.11.0" "$(FAKE_CENTRAL_DOWN=1 new p18)"
 
 echo "All $passed checks passed"
