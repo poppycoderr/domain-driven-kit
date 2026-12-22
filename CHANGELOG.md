@@ -28,6 +28,7 @@ DDK follows [Semantic Versioning](https://semver.org/) with the usual 0.x caveat
 - Publications that reached `ddk.event.maintenance.resubmit-max-attempts` no longer keep others from being resubmitted. They stay `FAILED` and are the oldest, so once there were `resubmit-batch-size` of them (100 by default) they filled every batch, and no other failed publication was resubmitted. Applications that do not set the limit were not affected.
 - With `ddk.event.rocketmq.consumer.max-attempts`, one failing consumer no longer makes the consumers after it in the same group miss the event. On the last delivery before the message goes to the `UndeliverableEventHandler`, every matching consumer runs, and the log names those that failed. `IntegrationEventDispatcher.dispatchToEach` is the new method behind it.
 - An `Error` such as `NoClassDefFoundError` during a projection refresh, a round of event maintenance or a sample of the publication counts no longer stops the schedule until the application restarts. It is logged, and the next round runs.
+- `IdempotentConsumer.purgeOlderThan` ends when it is called inside a repeatable-read transaction and another instance has already deleted the records. It used to loop without end; scheduled maintenance runs outside a transaction and was not affected.
 
 ## [1.3.0] - 2026-12-20
 
