@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 560" width="1120" height="560"
      role="img" aria-labelledby="ttl dsc" style="max-width:100%;height:auto">
   <title id="ttl">DDK 演进路线</title>
-  <desc id="dsc">基础层、0.1–0.4（Spring Boot 4 基线、AI 协作、可靠事件与中间件）、0.5–0.8（多租户与参考应用）已发布；0.9 可靠性与生产路径、0.10 可采用与可升级、0.11 冻结前的契约、0.12 冻结前的决定已发布；1.0 已发布，公开 API 从此冻结；1.1 失败之后与租户贯通已发布；1.2 上下文之间的护栏已发布；好看又好用贯穿始终。</desc>
+  <desc id="dsc">基础层、0.1–0.4（Spring Boot 4 基线、AI 协作、可靠事件与中间件）、0.5–0.8（多租户与参考应用）已发布；0.9 可靠性与生产路径、0.10 可采用与可升级、0.11 冻结前的契约、0.12 冻结前的决定已发布；1.0 已发布，公开 API 从此冻结；1.1 失败之后与租户贯通已发布；1.2 上下文之间的护栏已发布；1.3 迁到 Spring Boot 4.2 已发布；好看又好用贯穿始终。</desc>
   <defs>
     <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path class="mk" d="M0 0 L10 5 L0 10 z"/>
@@ -70,7 +70,7 @@
 </style>
   <rect class="bg" width="1120" height="560" rx="18"/>
   <text class="title" x="56" y="60">演进路线</text>
-  <text class="sub" x="56" y="87">1.2.0 已于 2026-12-09 发布：上下文之间的护栏，只做证据支持的部分。</text>
+  <text class="sub" x="56" y="87">1.3.0 已于 2026-12-20 发布：迁到 Spring Boot 4.2、Spring AI 2.1 和 Spring Modulith 2.2。</text>
   <path class="rail" d="M132.5 176 L987.5 176"/>
   <path d="M132.5 176 L987.5 176" stroke="#14B8A6" stroke-width="2" fill="none"/>
   <rect x="56" y="200" width="153" height="232" rx="12" class="card"/>
@@ -133,8 +133,8 @@
   <circle cx="816.5" cy="176" r="7" fill="#14B8A6"/>
   <circle cx="816.5" cy="176" r="11" fill="none" stroke="#14B8A6" stroke-opacity=".35" stroke-width="2"/>
   <path class="hair" d="M816.5 187 L816.5 200"/>
-  <text class="kicker" x="758" y="234">1.1</text>
-  <text class="lbl-sm" x="758" y="262">失败与租户</text>
+  <text class="kicker" x="758" y="234">1.1–1.2</text>
+  <text class="lbl-sm" x="758" y="262">失败与护栏</text>
   <rect x="758" y="276" width="56" height="24" rx="7" class="teal"/>
   <text class="txt-xs" x="768" y="293">已发布</text>
   <circle cx="762" cy="324" r="2.5" fill="#94A3B8"/>
@@ -142,21 +142,21 @@
   <circle cx="762" cy="358" r="2.5" fill="#94A3B8"/>
   <text class="txt-xs" x="772" y="362">带租户的 key</text>
   <circle cx="762" cy="392" r="2.5" fill="#94A3B8"/>
-  <text class="txt-xs" x="772" y="396">可复现构建</text>
+  <text class="txt-xs" x="772" y="396">表归属规则</text>
   <rect x="911" y="200" width="153" height="232" rx="12" class="card"/>
   <circle cx="987.5" cy="176" r="7" fill="#14B8A6"/>
   <circle cx="987.5" cy="176" r="11" fill="none" stroke="#14B8A6" stroke-opacity=".35" stroke-width="2"/>
   <path class="hair" d="M987.5 187 L987.5 200"/>
-  <text class="kicker" x="929" y="234">1.2</text>
-  <text class="lbl-sm" x="929" y="262">上下文护栏</text>
+  <text class="kicker" x="929" y="234">1.3</text>
+  <text class="lbl-sm" x="929" y="262">平台升级</text>
   <rect x="929" y="276" width="56" height="24" rx="7" class="teal"/>
   <text class="txt-xs" x="939" y="293">已发布</text>
   <circle cx="933" cy="324" r="2.5" fill="#94A3B8"/>
-  <text class="txt-xs" x="943" y="328">表归属规则</text>
+  <text class="txt-xs" x="943" y="328">Spring Boot 4.2</text>
   <circle cx="933" cy="358" r="2.5" fill="#94A3B8"/>
-  <text class="txt-xs" x="943" y="362">双聚合评测任务</text>
+  <text class="txt-xs" x="943" y="362">Spring AI 2.1</text>
   <circle cx="933" cy="392" r="2.5" fill="#94A3B8"/>
-  <text class="txt-xs" x="943" y="396">规则由评测决定</text>
+  <text class="txt-xs" x="943" y="396">Modulith 2.2</text>
   <rect x="56" y="456" width="1008" height="56" rx="12" class="group"/>
   <text class="kicker" x="80" y="489">贯穿始终</text>
   <text class="txt" x="168" y="489">README 首屏动图 · 每个 starter 的 30 秒上手 · 常见错误的清晰提示 · 每次发布配一篇设计文章 · 中英文文档同步</text>

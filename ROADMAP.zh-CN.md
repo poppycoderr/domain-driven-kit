@@ -81,12 +81,14 @@ DDK 只有一个版本号，但各模块经受的验证并不一样。每个模�
 | Archetype（三层、四层） | 已验证 | 生成的项目在 CI 里构建和测试 | |
 | `ddk-mall` | 已验证，作为参考实现 | MySQL、Redis、RocketMQ、Elasticsearch | 支付渠道是模拟的；`secure` profile 用演示用户 |
 
-## 最新版本：1.2
+## 最新版本：1.3
 
-[1.2.0](https://github.com/poppycoderr/domain-driven-kit/releases/tag/v1.2.0) 于 2026-12-09 发布。**目标：上下文之间的护栏，只做证据支持的部分。** 全部是新增，从 1.1.x 升级只改版本号。
+[1.3.0](https://github.com/poppycoderr/domain-driven-kit/releases/tag/v1.3.0) 于 2026-12-20 发布。**目标：迁到 Spring Boot 4.2，赶在 4.1 的开源支持 2027-07-31 结束之前。** 从 1.2.x 升级时，把 Spring Boot 父 pom 和 DDK 版本一起改，不需要迁移。
 
-- [x] **每张表属于一个上下文。** `ContextRules.tablesOwnedByOneContext` 是一条面向模块化单体的可选 ArchGuard 规则：两个上下文用 `@TableName` 映射同一张表时，报告两边的映射类并给出修复建议。Spring Modulith 和切片规则只检查代码依赖，一个上下文直接读另一个上下文的表时它们都会放行。`ddk-mall` 启用了这条规则；生成的项目只有一个上下文，不受影响
-- [x] **先有证据，再加规则。** 评测任务 `layer4-order-points` 让两个聚合一起变化。代理每次通过都在一个事务里修改两个聚合，这正是需求下最自然的写法，所以「一个事务只改一个聚合」会拦下正确的代码，没有放进 1.2。聚合之间只用 ID 引用，代理已经自然遵守。领域目录出于同样的原因移到候选池：代理不靠目录通过了所有任务
+- [x] **Spring Boot 4.2、Spring AI 2.1、Spring Modulith 2.2。** 用 1.2.0 原型生成的项目升级后测试照常通过，1.2.0 写下的数据照常读取
+- [x] **保留 DDK 自己的重投上限。** 达到 `resubmit-max-attempts` 的发布仍停在 `FAILED`，已有的告警不受影响。Spring Modulith 2.2 的放弃策略是另一种选择，选用它的应用可以在 `ddk.event.publications` 里看到 `abandoned` 计数
+
+MCP starter 仍是预览：Spring AI 2.1.1 的 MCP 服务端仍协商 2025-11-25，没有用上 2026-07-28 的修订。
 
 ## 候选池
 
@@ -121,6 +123,7 @@ DDK 只有一个版本号，但各模块经受的验证并不一样。每个模�
 | 1.0 | 冻结：经过验证的 API、配置、数据格式和平台遵守严格的语义化版本；移除 Seata starter，`BeanMapper`，`EnumMapper` 拒绝未知值，`Operator` 改为 final 类 |
 | 1.1 | 失败与租户：一直失败的消息和发布有了出口，缓存、防重和限流的 key 可以带上租户，去重表的到期索引，运维看板和告警规则，tracer starter 转正，可复现构建，编码代理评测集 |
 | 1.2 | 上下文之间的护栏：每张表只由一个限界上下文映射的规则；根据编码代理评测的证据，不做聚合级规则和领域目录 |
+| 1.3 | Spring Boot 4.2、Spring AI 2.1 和 Spring Modulith 2.2；事件发布的重投上限仍用 DDK 自己的实现 |
 
 ## 明确不做
 

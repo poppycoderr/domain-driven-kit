@@ -13,7 +13,7 @@
     <a href="https://github.com/poppycoderr/domain-driven-kit/releases/latest"><img src="https://img.shields.io/github/v/release/poppycoderr/domain-driven-kit?color=6366F1" alt="Latest release" /></a>
     <a href="./LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="License" /></a>
     <img src="https://img.shields.io/badge/Java-21%20%7C%2025-ED8B00?logo=openjdk&logoColor=white" alt="Java 21 | 25" />
-    <img src="https://img.shields.io/badge/Spring%20Boot-4.1-6DB33F?logo=springboot&logoColor=white" alt="Spring Boot 4.1" />
+    <img src="https://img.shields.io/badge/Spring%20Boot-4.2-6DB33F?logo=springboot&logoColor=white" alt="Spring Boot 4.2" />
     <a href="https://domaindrivenkit.com/ddk/"><img src="https://img.shields.io/badge/docs-codesphere-06B6D4" alt="Docs" /></a>
 </p>
 
@@ -73,9 +73,9 @@ jMolecules 和 DDK 不冲突，但 DDK 也没有为它做适配。`ddk-core` 只
 
 ## 快速开始
 
-DDK 从 0.10.0 起发布在 Maven 中央仓库，groupId 是 `com.domaindrivenkit`。环境要求：JDK 21+、Maven 3.9+、Spring Boot 4.1.x。
+DDK 从 0.10.0 起发布在 Maven 中央仓库，groupId 是 `com.domaindrivenkit`。环境要求：JDK 21+、Maven 3.9+、Spring Boot 4.2.x。
 
-**1.2.0** 已发布：一条可选的 ArchGuard 规则，检查模块化单体里每张表只由一个限界上下文映射。其他都没有变，从 1.1.x 升级只改版本号。1.0 起破坏性变更只出现在主版本，见 [COMPATIBILITY.zh-CN.md](./COMPATIBILITY.zh-CN.md)。每一步升级（包括从 0.12）见[升级指南](https://domaindrivenkit.com/ddk/upgrade)。
+**1.3.0** 已发布：DDK 基于 Spring Boot 4.2、Spring AI 2.1 和 Spring Modulith 2.2 构建。从 1.2.x 升级时，把 Spring Boot 父 pom 和 DDK 版本一起改，不需要迁移。1.0 起破坏性变更只出现在主版本，见 [COMPATIBILITY.zh-CN.md](./COMPATIBILITY.zh-CN.md)。每一步升级（包括从 0.12）见[升级指南](https://domaindrivenkit.com/ddk/upgrade)。
 
 生成一个四层架构服务（三层用 `ddk-layer3-archetype`）：
 
@@ -83,7 +83,7 @@ DDK 从 0.10.0 起发布在 Maven 中央仓库，groupId 是 `com.domaindrivenki
 mvn archetype:generate \
   -DarchetypeGroupId=com.domaindrivenkit \
   -DarchetypeArtifactId=ddk-layer4-archetype \
-  -DarchetypeVersion=1.2.0 \
+  -DarchetypeVersion=1.3.0 \
   -DgroupId=com.acme \
   -DartifactId=order-service \
   -Dpackage=com.acme.order \
@@ -91,7 +91,7 @@ mvn archetype:generate \
 cd order-service && mvn verify
 ```
 
-已有的 Spring Boot 4.1 项目引入 BOM，之后的依赖不用写版本。BOM 管理所有 DDK 模块，以及 DDK 锁定版本的几个库（Spring Modulith、RocketMQ 客户端、springdoc、Okio）；Spring Boot 本身仍由项目的 Spring Boot 父 pom 或 BOM 管理。
+已有的 Spring Boot 4.2 项目引入 BOM，之后的依赖不用写版本。BOM 管理所有 DDK 模块，以及 DDK 锁定版本的几个库（Spring Modulith、RocketMQ 客户端、springdoc、Okio）；Spring Boot 本身仍由项目的 Spring Boot 父 pom 或 BOM 管理。
 
 ```xml
 <dependencyManagement>
@@ -99,7 +99,7 @@ cd order-service && mvn verify
         <dependency>
             <groupId>com.domaindrivenkit</groupId>
             <artifactId>ddk-dependencies</artifactId>
-            <version>1.2.0</version>
+            <version>1.3.0</version>
             <type>pom</type>
             <scope>import</scope>
         </dependency>
@@ -132,10 +132,10 @@ cd order-service && mvn verify
 Maven 中央仓库上的构件用 DDK 的发布密钥签名，指纹 `02F5 D443 996C 2388 C803 9D6C AE07 FF4C 8842 56F0`（[公钥](https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x02F5D443996C2388C8039D6CAE07FF4C884256F0)）。从中央仓库下载 jar 和对应的 `.asc`，导入公钥后验签；`gpg` 应当报告签名有效，并显示这个主密钥指纹：
 
 ```bash
-curl -fsSO https://repo.maven.apache.org/maven2/com/domaindrivenkit/ddk-core/1.2.0/ddk-core-1.2.0.jar
-curl -fsSO https://repo.maven.apache.org/maven2/com/domaindrivenkit/ddk-core/1.2.0/ddk-core-1.2.0.jar.asc
+curl -fsSO https://repo.maven.apache.org/maven2/com/domaindrivenkit/ddk-core/1.3.0/ddk-core-1.3.0.jar
+curl -fsSO https://repo.maven.apache.org/maven2/com/domaindrivenkit/ddk-core/1.3.0/ddk-core-1.3.0.jar.asc
 gpg --keyserver hkps://keyserver.ubuntu.com --recv-keys 02F5D443996C2388C8039D6CAE07FF4C884256F0
-gpg --verify ddk-core-1.2.0.jar.asc ddk-core-1.2.0.jar
+gpg --verify ddk-core-1.3.0.jar.asc ddk-core-1.3.0.jar
 ```
 
 [GitHub Release](https://github.com/poppycoderr/domain-driven-kit/releases) 上的 jar 由发布工作流构建，附有构建来源证明：`gh attestation verify <jar> --repo poppycoderr/domain-driven-kit`。两处的构件是同一个 tag 的两次构建。从 1.1.0 起构建可复现，发布时会核对两处的文件是否相同，所以中央仓库的 jar 和 GitHub Release 的 jar SHA-256 相同，来源证明和签名对两处都有效。1.0.x 及更早版本的 jar 互不相同：jar 和 `.asc` 要取自同一处。
@@ -296,7 +296,8 @@ com.ddk.core
 
 14. **v1.1 失败之后与租户贯通**：失败消息的出口、带租户的 key、看板和告警规则、tracer starter 转正、可复现构建；2026-12-04 发布
 
-15. **v1.2 上下文之间的护栏**：每张表只由一个限界上下文映射的规则，以及一个评测任务，它让 1.2 放弃了「一个事务只改一个聚合」的规则；2026-12-09 发布（[最新版本](./ROADMAP.zh-CN.md#最新版本12)）
+15. **v1.2 上下文之间的护栏**：每张表只由一个限界上下文映射的规则，以及一个评测任务，它让 1.2 放弃了「一个事务只改一个聚合」的规则；2026-12-09 发布
+16. **v1.3 Spring Boot 4.2**：基于 Spring Boot 4.2、Spring AI 2.1 和 Spring Modulith 2.2 构建，事件发布的重投上限仍用 DDK 自己的实现；2026-12-20 发布（[最新版本](./ROADMAP.zh-CN.md#最新版本13)）
 
 接下来：还没有规划下一个版本。有了具体需要，才把[候选池](./ROADMAP.zh-CN.md#候选池)里的一项放进来。
 
