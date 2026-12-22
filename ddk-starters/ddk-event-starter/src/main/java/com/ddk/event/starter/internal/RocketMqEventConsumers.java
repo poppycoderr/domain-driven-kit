@@ -44,7 +44,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * 超过 {@link #STALE_AFTER} 没有再失败的队列不再计入，否则这个数会停在最后的值上，直到重启。
  * <p>
  * 设置了失败上限时，一条消息失败到第 max-attempts 次就交给应用的 {@link UndeliverableEventHandler}：它正常返回，这条消息算消费完成，
- * 队列继续往下走；它抛出异常，这条消息照常失败。并发消费时把 RocketMQ 的重投上限设成同一个数，消息先到这里，再轮到死信队列。
+ * 队列继续往下走；它抛出异常，这条消息照常失败。交出去之前的那一次让组里每个消费方都执行一遍，一个消费方失败不会让其他的漏掉这条消息。
+ * 并发消费时把 RocketMQ 的重投上限设成同一个数，消息先到这里，再轮到死信队列。
  */
 public class RocketMqEventConsumers implements SmartLifecycle {
 
@@ -159,22 +160,27 @@ public class RocketMqEventConsumers implements SmartLifecycle {
         for (MessageExt message : messages) {
             Map<String, String> headers = message.getProperties() == null ? Map.of() : message.getProperties();
             String body = new String(message.getBody(), StandardCharsets.UTF_8);
+            int attempt = message.getReconsumeTimes() + 1;
+            boolean last = maxAttempts > 0 && attempt >= maxAttempts;
             try {
-                dispatcher.dispatch(group, message.getTopic(), message.getTags(), headers, body);
+                if (last) {
+                    dispatcher.dispatchToEach(group, message.getTopic(), message.getTags(), headers, body);
+                } else {
+                    dispatcher.dispatch(group, message.getTopic(), message.getTags(), headers, body);
+                }
             } catch (RuntimeException e) {
-                int failures = message.getReconsumeTimes() + 1;
-                if (maxAttempts > 0 && failures >= maxAttempts && handOver(group, message, headers, body, failures, e)) {
+                if (last && handOver(group, message, headers, body, attempt, e)) {
                     Map<String, Failure> queues = failing.get(group);
                     if (queues != null) {
                         queues.remove(queue(message));
                     }
                     continue;
                 }
-                failing.computeIfAbsent(group, ignored -> new ConcurrentHashMap<>()).put(queue(message), new Failure(failures, clock.instant()));
-                if (orderly && failures >= STUCK_AFTER) {
+                failing.computeIfAbsent(group, ignored -> new ConcurrentHashMap<>()).put(queue(message), new Failure(attempt, clock.instant()));
+                if (orderly && attempt >= STUCK_AFTER) {
                     log.error("Consuming {}:{} [{}] in group {} has failed {} times in a row; its queue waits until the message succeeds. "
                             + "Fix the cause, or set ddk.event.rocketmq.consumer.max-attempts with an UndeliverableEventHandler", message.getTopic(), message.getTags(), message.getMsgId(),
-                            group, failures, e);
+                            group, attempt, e);
                 } else {
                     log.warn("Consuming {}:{} [{}] in group {} failed and will be retried", message.getTopic(), message.getTags(),
                             message.getMsgId(), group, e);
