@@ -68,6 +68,25 @@ If no `RedissonClient` is available, calling an annotated method fails with an `
 | Transactions | The lock wraps the transaction of the annotated method: acquired before it begins, released after it commits or rolls back. A test checks that the lock is still held in `afterCommit` |
 | Reentrancy | The same thread can take the same lock again |
 
+### Redisson 4.8 and 4.9
+
+DDK 1.x stays on Redisson 4.8, because 4.9 moved a public type (`DeduplicationMode`) to another package, and DDK 1.x takes no library update that makes applications change their code. Two watchdog defects that 4.9 fixes affect locks without a lease time:
+
+- **Interrupted while acquiring.** When the thread is interrupted while the acquire command is on its way, for example because its request was cancelled, the call fails but the lock may already be taken in Redis. Redisson 4.8 then keeps renewing it until the application stops, and every other operation on that aggregate gets `AGGREGATE_BUSY`. With 4.9 it expires after the watchdog timeout, 30 seconds by default.
+- **Taken again right after release.** When a thread releases a lock and takes the same one again while a renewal is running, Redisson 4.8 can stop renewing the new hold. The lock then expires while the method still runs.
+
+A lease time (`leaseTime`, or `ddk.concurrency.lock.lease-time`) avoids both, because the watchdog is not used: choose one longer than the slowest operation. Or use Redisson 4.9 in your application by declaring it as a direct dependency; DDK's tests pass with 4.9.0:
+
+```xml
+<dependency>
+    <groupId>org.redisson</groupId>
+    <artifactId>redisson</artifactId>
+    <version>4.9.0</version>
+</dependency>
+```
+
+### Optimistic locking and transactions
+
 Optimistic locking stays in place. It guarantees that two writers never overwrite each other; the aggregate lock makes them queue, so the second one does not do its work only to have it rejected at commit.
 
 The lock only wraps the transaction when the annotated method starts it. If the caller is already inside a transaction, the lock would be released before that outer transaction commits, and the next holder would read data from before the commit. DDK refuses to take a lock in that position:

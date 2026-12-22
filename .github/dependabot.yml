@@ -10,6 +10,11 @@ updates:
     schedule:
       interval: monthly
     open-pull-requests-limit: 5
+    # Redisson 4.9 moved DeduplicationMode to another package. An update that makes applications change their code waits for
+    # a major release (COMPATIBILITY.md), so 1.x stays on Redisson 4.8 and takes its patches only (decided 2026-12-21).
+    ignore:
+      - dependency-name: "org.redisson:*"
+        update-types: ["version-update:semver-minor"]
     groups:
       # Plugins and compile-time checks: they change how DDK is built, not what applications get
       build-tools:
