@@ -158,8 +158,9 @@ public class PublicationMetrics implements SmartInitializingSingleton, SmartLife
     private void sampleSafely() {
         try {
             sampleOnce();
-        } catch (RuntimeException e) {
-            log.warn("Sampling event publications failed", e);
+        } catch (Throwable e) {
+            // 定时任务抛出任何异常后就不再被调度，Error 也不例外
+            log.error("Sampling event publications failed, will try again at the next sample", e);
         }
     }
 
