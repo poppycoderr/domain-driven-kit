@@ -20,6 +20,7 @@ DDK follows [Semantic Versioning](https://semver.org/) with the usual 0.x caveat
 
 ### Fixed
 
+- `scripts/ddk.sh` no longer fails while the newest release is tagged but not yet on Maven Central; it installs the release before it and says so.
 - `@AggregateLock` and `AggregateLocks` no longer leave a lock in Redis when the thread is interrupted, for example because its request was cancelled. An interrupt while the lock was being acquired, or an interrupt flag still set when the operation ended, left the lock held without a lease time until the application stopped, and other operations on that aggregate failed with `AGGREGATE_BUSY`. Affected: every release up to 1.3.0; a lease time avoids it there. An interrupt while acquiring now always throws `CancellationException`, as documented; it could be a `RedisException`.
 - `@Idempotent` removes the registration of a failed request when its thread was interrupted. The client's retry was rejected as a duplicate until the TTL.
 

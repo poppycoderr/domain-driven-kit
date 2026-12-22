@@ -10,6 +10,7 @@ set -euo pipefail
 
 DDK_REPO="${DDK_REPO:-https://github.com/poppycoderr/domain-driven-kit.git}"
 DDK_REF="${DDK_REF:-latest}"
+DDK_CENTRAL="${DDK_CENTRAL:-https://repo.maven.apache.org/maven2}"
 DDK_HOME="${DDK_HOME:-$HOME/.ddk}"
 SRC_DIR="$DDK_HOME/src"
 # 记录最近一次安装的是哪个 ref、哪个提交、装出来的版本号和 groupId，供下次判断能否直接复用
@@ -35,7 +36,7 @@ Options for "new":
   --layers <3|4>            Three- or four-layer architecture (default: 4)
 
 Environment:
-  DDK_REF    What to build: "latest" (default, the newest release tag), a tag such as v0.10.0,
+  DDK_REF    What to build: "latest" (default, the newest published release), a tag such as v0.10.0,
              or a branch such as main for the development snapshot
   DDK_REPO   Git repository to clone
   DDK_HOME   Working directory for the source checkout (default: ~/.ddk)
@@ -91,14 +92,33 @@ ddk_group() {
     mvn -f "$SRC_DIR/pom.xml" -q -N help:evaluate -Dexpression=project.groupId -DforceStdout
 }
 
-# 把 DDK_REF 解析成一个具体的 ref：latest 是最新的发布 tag。连不上仓库时输出为空
+# tag 先于中央仓库上的文件公开，这期间最新的 tag 还下载不到。只有明确返回 404 才算没有：
+# 连不上中央仓库时（例如 Maven 走公司镜像）不下结论
+missing_on_central() {
+    local version="${1#v}" status
+    command -v curl >/dev/null 2>&1 || return 1
+    status=$(curl -sIL -o /dev/null -w '%{http_code}' --max-time 10 \
+        "$DDK_CENTRAL/com/domaindrivenkit/ddk-dependencies/$version/ddk-dependencies-$version.pom" 2>/dev/null) || true
+    [[ "$status" == "404" ]]
+}
+
+# 把 DDK_REF 解析成一个具体的 ref：latest 是最新的、已经能下载的发布 tag。连不上仓库时输出为空
 resolve_ref() {
     if [[ "$DDK_REF" != "latest" ]]; then
         echo "$DDK_REF"
         return
     fi
-    git ls-remote --tags --refs "$DDK_REPO" 'v*' 2>/dev/null \
-        | awk -F/ '{print $3}' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true
+    local tags tag
+    tags=$(git ls-remote --tags --refs "$DDK_REPO" 'v*' 2>/dev/null \
+        | awk -F/ '{print $3}' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -rV || true)
+    for tag in $tags; do
+        if on_central "$tag" && missing_on_central "$tag"; then
+            warn "DDK ${tag#v} is not on Maven Central yet; using the release before it"
+            continue
+        fi
+        echo "$tag"
+        return
+    done
 }
 
 # 远端上这个 ref 当前指向的提交。连不上仓库时输出为空
