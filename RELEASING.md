@@ -9,6 +9,13 @@ A release goes to two places from the same tag: a **GitHub Release**, built by C
 1. `main` is green and contains everything for the release.
 2. A pull request dates the `[Unreleased]` section of `CHANGELOG.md` as `[X.Y.Z] - YYYY-MM-DD`, adds a summary paragraph and the compare link. The release notes are taken from this section.
 3. The upgrade guide on the documentation site has a section for the release, rehearsed on a project generated from the previous release.
+4. Maven Central will still accept a release this month:
+
+   ```bash
+   python3 scripts/check-central-quota.py
+   ```
+
+   Maven Central [limits](https://central.sonatype.org/publish/maven-central-publishing-limits/) the files and releases an organization publishes per calendar month, counting signatures and checksums. Over a limit it refuses to publish, and by then the tag and the GitHub Release are public. The script adds the next release to what was published this month. Its default limits are the published 90th percentile; compare them with the [Usage Center](https://central.sonatype.com/publishing/usage), and pass `--file-limit` or `--release-limit` when they differ. When it fails, do not tag: combine the release with the next one, wait for the next month, or, for an urgent fix, ask central-support@sonatype.com for a higher limit first.
 
 ## 2. Tag: GitHub Release
 
@@ -126,6 +133,10 @@ The upload can fail after the bundle was built, for example with `central.sonaty
 3. Wait for `VALIDATED`, then check and publish as above.
 
 This is how 0.10.0 was released; its deployment name was entered by hand in the Portal, before the profile set it.
+
+### If Publish is refused
+
+When the monthly limit is reached, keep the validated deployment and press **Publish** again after the limit resets on the first of the month, or once Sonatype has raised it. Until then, `scripts/ddk.sh` installs the release before it, and the READMEs and the documentation site keep naming that one.
 
 ## 4. After the release
 
