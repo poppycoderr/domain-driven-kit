@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.UnaryOperator;
 import java.util.regex.Pattern;
 
 /**
@@ -56,6 +57,9 @@ public class IdempotentConsumer {
     private static final Logger log = LoggerFactory.getLogger(IdempotentConsumer.class);
 
     private static final Pattern TABLE_NAME = Pattern.compile("[A-Za-z_][A-Za-z0-9_.]*");
+
+    private static final List<UnaryOperator<String>> SPELLINGS = List.of(
+            UnaryOperator.identity(), name -> name.toUpperCase(Locale.ROOT), name -> name.toLowerCase(Locale.ROOT));
 
     private final JdbcTemplate jdbc;
 
@@ -213,24 +217,32 @@ public class IdempotentConsumer {
     }
 
     private Set<String> columns() {
-        return metadata((metaData, schema, name) -> metaData.getColumns(null, schema, name, null), false);
+        return metadata((metaData, catalog, schema, name) -> metaData.getColumns(catalog, schema, name, null), false);
     }
 
     private Set<String> leadingIndexColumns() {
-        return metadata((metaData, schema, name) -> metaData.getIndexInfo(null, schema, name, false, true), true);
+        return metadata((metaData, catalog, schema, name) -> metaData.getIndexInfo(catalog, schema, name, false, true), true);
     }
 
     /**
      * 按表名原样、大写、小写依次查元数据：不同数据库对未加引号的标识符大小写处理不同。
+     * <p>
+     * 只查语句实际会用到的那个库和 schema。传 null 会查到账号看得见的所有库：同一个数据库服务上别的应用有同名的表时，
+     * 这里会以为索引已经存在，不再建索引。表名带前缀时，前缀在 MySQL 里是库名（catalog），在 PostgreSQL、H2 里是 schema。
      */
     private Set<String> metadata(MetaDataQuery query, boolean leadingOnly) {
         Set<String> values = jdbc.execute((ConnectionCallback<Set<String>>) connection -> {
             DatabaseMetaData metaData = connection.getMetaData();
-            String schema = table.contains(".") ? table.substring(0, table.indexOf('.')) : null;
-            String name = table.substring(table.indexOf('.') + 1);
-            for (String candidate : new String[] {name, name.toUpperCase(Locale.ROOT), name.toLowerCase(Locale.ROOT)}) {
+            int dot = table.lastIndexOf('.');
+            String qualifier = dot < 0 ? null : table.substring(0, dot);
+            String name = table.substring(dot + 1);
+            boolean schemas = metaData.supportsSchemasInTableDefinitions();
+            for (UnaryOperator<String> spelling : SPELLINGS) {
+                String prefix = qualifier == null ? null : spelling.apply(qualifier);
+                String catalog = schemas || prefix == null ? connection.getCatalog() : prefix;
+                String schema = !schemas ? null : prefix == null ? connection.getSchema() : prefix;
                 Set<String> found = new LinkedHashSet<>();
-                try (ResultSet rs = query.run(metaData, schema, candidate)) {
+                try (ResultSet rs = query.run(metaData, catalog, schema, spelling.apply(name))) {
                     while (rs.next()) {
                         String column = rs.getString("COLUMN_NAME");
                         if (column != null && (!leadingOnly || rs.getShort("ORDINAL_POSITION") == 1)) {
@@ -250,6 +262,6 @@ public class IdempotentConsumer {
     @FunctionalInterface
     private interface MetaDataQuery {
 
-        ResultSet run(DatabaseMetaData metaData, @Nullable String schema, String table) throws java.sql.SQLException;
+        ResultSet run(DatabaseMetaData metaData, @Nullable String catalog, @Nullable String schema, String table) throws java.sql.SQLException;
     }
 }
