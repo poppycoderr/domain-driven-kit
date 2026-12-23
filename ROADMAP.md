@@ -69,7 +69,7 @@ DDK has one version number, but its modules are not equally proven. Each one has
 | Web starter | In-process verified | MockMvc | |
 | MyBatis starter (audit, tenancy, data scope) | Verified | H2, MySQL 8.4 | |
 | Redis starter | Verified | Redis, through the cache starter's integration tests | |
-| Cache starter | Verified | Redis | An eviction while Redis is unreachable leaves the old value in Redis until its TTL ends; keys do not include the tenant |
+| Cache starter | Verified | Redis | An eviction while Redis is unreachable leaves the old value in Redis until its TTL ends; keys include the tenant only with `ddk.cache.tenant-scoped` |
 | Concurrency starter | Verified | Redis | Idempotency is per TTL window, not exactly-once |
 | Job starter | Verified | Redis lock; in-process lock | |
 | Event starter | Verified | H2, PostgreSQL 17, RocketMQ, Spring Modulith JDBC registry | Kafka, AMQP and JMS go through Modulith's own modules and are not tested by DDK; local delivery is development only |
@@ -96,7 +96,7 @@ No order and no dates. An item moves into a release when there is a concrete nee
 
 | Candidate | Notes |
 |---|---|
-| Nacos (configuration) and Sentinel (traffic control) | Both come through Spring Cloud Alibaba, which follows Spring Cloud, which follows Spring Boot. On 2026-10-12 there was no GA Spring Cloud release for Spring Boot 4.1. Check the upstream compatibility range again when starting, and test the combination |
+| Nacos (configuration) and Sentinel (traffic control) | Both come through Spring Cloud Alibaba, which follows Spring Cloud, which follows Spring Boot. On 2026-12-23 Spring Cloud 2026.0.1 was built for Spring Boot 4.2, but the newest Spring Cloud Alibaba, 2025.1.0.0, was still built on the Spring Cloud generation for Spring Boot 4.0. Check the upstream compatibility range again when starting, and test the combination |
 | S3-compatible object storage | File references as value objects; the domain never touches the SDK |
 | Elasticsearch helpers for projections | Index management and alias switching on rebuild |
 | One-command project creation and an online generator | `jbang ddk@poppycoderr new my-app`, a Spring Initializr-like page; after the installer's version selection has settled |
