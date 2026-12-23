@@ -12,7 +12,7 @@ permissions:
 
 env:
   # Maven Central 限流返回 429 时，由 Maven 按递增的间隔重试。默认只重试 3 次、间隔 5 秒起，
-  # pom 改动后缓存为空、几个作业同时下载时不够；一个文件最多等 6 分钟左右
+  # 几个作业同时下载时不够；一个文件最多等 6 分钟左右
   MAVEN_ARGS: >-
     -Daether.connector.http.retryHandler.count=8
     -Daether.connector.http.retryHandler.interval=10000
@@ -30,7 +30,15 @@ jobs:
         with:
           java-version: '21.0.9'
           distribution: 'temurin'
-          cache: maven
+      # 只读 main 上 build.yml 留下的缓存，不另存：tag 的缓存别的运行读不到，只会占掉缓存额度
+      - name: Restore Maven dependencies
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository/*/*
+            !~/.m2/repository/com/domaindrivenkit
+          key: maven-v1-test-${{ hashFiles('**/pom.xml') }}
+          restore-keys: maven-v1-test-
 
       # 仓库里始终是 SNAPSHOT 版本，发布时按 tag 改写版本号，打包时间取被打 tag 的提交时间。
       # 维护者往 Maven Central 发布时用同一个脚本，两边的构建逐字节相同，发布后用 check-release-checksums.py 核对
