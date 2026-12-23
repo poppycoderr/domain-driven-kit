@@ -69,7 +69,7 @@ DDK 只有一个版本号，但各模块经受的验证并不一样。每个模�
 | Web starter | 进程内验证 | MockMvc | |
 | MyBatis starter（审计、多租户、数据权限） | 已验证 | H2、MySQL 8.4 | |
 | Redis starter | 已验证 | Redis，经缓存 starter 的集成测试 | |
-| Cache starter | 已验证 | Redis | Redis 不可用时执行的清除留下 Redis 里的旧值，直到它过期；key 不含租户 |
+| Cache starter | 已验证 | Redis | Redis 不可用时执行的清除留下 Redis 里的旧值，直到它过期；key 默认不含租户，用 `ddk.cache.tenant-scoped` 打开 |
 | Concurrency starter | 已验证 | Redis | 防重复提交按 TTL 窗口生效，不是恰好一次 |
 | Job starter | 已验证 | Redis 锁；进程内锁 | |
 | Event starter | 已验证 | H2、PostgreSQL 17、RocketMQ、Spring Modulith 的 JDBC 发布记录 | Kafka、AMQP、JMS 走 Modulith 自己的模块，DDK 没有测试；进程内转发仅开发 |
@@ -96,7 +96,7 @@ MCP starter 仍是预览：Spring AI 2.1.1 的 MCP 服务端仍协商 2025-11-25
 
 | 候选 | 说明 |
 |---|---|
-| Nacos（配置）与 Sentinel（流量控制） | 两者都经由 Spring Cloud Alibaba，它跟随 Spring Cloud，Spring Cloud 又跟随 Spring Boot。2026-10-12 查到还没有面向 Spring Boot 4.1 的 Spring Cloud 正式版。开始做时重新核对上游兼容范围，并做组合测试 |
+| Nacos（配置）与 Sentinel（流量控制） | 两者都经由 Spring Cloud Alibaba，它跟随 Spring Cloud，Spring Cloud 又跟随 Spring Boot。2026-12-23 查到 Spring Cloud 2026.0.1 已面向 Spring Boot 4.2，但最新的 Spring Cloud Alibaba 2025.1.0.0 仍基于面向 Spring Boot 4.0 的那一代 Spring Cloud。开始做时重新核对上游兼容范围，并做组合测试 |
 | S3 兼容的对象存储 | 文件引用作为值对象，领域层不接触 SDK |
 | 投影的 Elasticsearch 辅助功能 | 索引管理、重建时切换别名 |
 | 一行命令创建项目、在线项目生成器 | `jbang ddk@poppycoderr new my-app`，类似 Spring Initializr 的页面；等安装脚本的版本选择稳定之后 |
