@@ -124,9 +124,7 @@ public class IntegrationEventDispatcher {
      */
     public int dispatch(String group, String topic, @Nullable String tag, Map<String, String> headers, String json) {
         String type = headers.get(EVENT_TYPE_HEADER);
-        List<IntegrationEventConsumer<?>> matching = consumers.stream()
-                .filter(consumer -> consumer.group().equals(group) && matches(consumer.source(), topic, tag) && acceptsType(consumer, type))
-                .toList();
+        List<IntegrationEventConsumer<?>> matching = matching(group, topic, tag, type);
         if (matching.isEmpty()) {
             return 0;
         }
@@ -139,6 +137,48 @@ public class IntegrationEventDispatcher {
             }
             return handled;
         });
+    }
+
+    /**
+     * 与 {@link #dispatch} 相同，但一个消费方失败之后仍然执行其余的，最后抛出第一个异常，其余的附在它上面。
+     * <p>
+     * 用于一条消息不会再重投的时候：{@link #dispatch} 遇到失败就停下，等重投时再轮到后面的消费方；
+     * 没有下一次投递时，排在后面的消费方就再也收不到这条消息。
+     */
+    public int dispatchToEach(String group, String topic, @Nullable String tag, Map<String, String> headers, String json) {
+        String type = headers.get(EVENT_TYPE_HEADER);
+        List<IntegrationEventConsumer<?>> matching = matching(group, topic, tag, type);
+        if (matching.isEmpty()) {
+            return 0;
+        }
+        return observations.consume(group, topic, headers, () -> {
+            int handled = 0;
+            RuntimeException first = null;
+            for (IntegrationEventConsumer<?> consumer : matching) {
+                try {
+                    if (invoke(consumer, headers, json)) {
+                        handled++;
+                    }
+                } catch (RuntimeException e) {
+                    log.warn("Consumer [{}] failed event [{}] on its last delivery", inboxName(consumer), headers.get(EVENT_ID_HEADER), e);
+                    if (first == null) {
+                        first = e;
+                    } else if (first != e) {
+                        first.addSuppressed(e);
+                    }
+                }
+            }
+            if (first != null) {
+                throw first;
+            }
+            return handled;
+        });
+    }
+
+    private List<IntegrationEventConsumer<?>> matching(String group, String topic, @Nullable String tag, @Nullable String type) {
+        return consumers.stream()
+                .filter(consumer -> consumer.group().equals(group) && matches(consumer.source(), topic, tag) && acceptsType(consumer, type))
+                .toList();
     }
 
     private static boolean acceptsType(IntegrationEventConsumer<?> consumer, @Nullable String type) {

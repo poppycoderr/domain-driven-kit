@@ -1,11 +1,17 @@
 package com.ddk.concurrency.starter.internal;
 
+import com.ddk.concurrency.starter.AggregateLock;
+import com.ddk.concurrency.starter.AggregateLocks;
 import com.ddk.concurrency.starter.Idempotent;
 import com.ddk.concurrency.starter.RateLimit;
 import com.ddk.core.context.Operator;
 import com.ddk.core.context.OperatorContext;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.redisson.api.RLock;
+import org.redisson.api.RedissonClient;
+import org.redisson.client.RedisTimeoutException;
+import org.redisson.misc.CompletableFutureWrapper;
 import org.springframework.aop.framework.ProxyFactory;
 import org.springframework.beans.factory.support.StaticListableBeanFactory;
 
@@ -19,6 +25,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -47,6 +54,42 @@ class ConcurrencyInterceptorTest {
                 .satisfies(failure -> assertThat(failure.getSuppressed()).singleElement()
                         .satisfies(suppressed -> assertThat(suppressed).hasMessage("redis unreachable")));
         verify(registry).release(registration);
+    }
+
+    public static class Transfer {
+
+        private int executed;
+
+        @Idempotent(key = "#requestId")
+        @AggregateLock(type = "account", id = "#requestId")
+        public String send(String requestId) {
+            executed++;
+            return "sent " + requestId;
+        }
+    }
+
+    @Test
+    @DisplayName("操作成功、释放锁失败时，登记保留：客户端重试不会让同一个请求再执行一次")
+    void aFailedUnlockKeepsTheRegistrationOfASuccessfulCall() {
+        RLock lock = mock(RLock.class);
+        when(lock.tryLockAsync(anyLong(), anyLong(), any(), anyLong())).thenReturn(new CompletableFutureWrapper<>(true));
+        when(lock.unlockAsync(anyLong())).thenReturn(new CompletableFutureWrapper<>(new RedisTimeoutException("no response")));
+        RedissonClient redisson = mock(RedissonClient.class);
+        when(redisson.getLock(anyString())).thenReturn(lock);
+        RequestRegistry registry = mock(RequestRegistry.class);
+        when(registry.register(anyString(), eq("req-1"), any(Duration.class))).thenReturn(new RequestRegistry.Registration("name", "token"));
+        StaticListableBeanFactory beans = new StaticListableBeanFactory();
+        beans.addBean("locks", new AggregateLocks(redisson, "ddk:", Duration.ofSeconds(1), null));
+        beans.addBean("registry", registry);
+        Transfer target = new Transfer();
+        ProxyFactory factory = new ProxyFactory(target);
+        factory.setProxyTargetClass(true);
+        factory.addAdvice(new ConcurrencyInterceptor(beans.getBeanProvider(AggregateLocks.class), beans.getBeanProvider(RequestRegistry.class),
+                beans.getBeanProvider(RateLimiters.class), Duration.ofMinutes(10), Duration.ofSeconds(1), null));
+
+        assertThat(((Transfer) factory.getProxy()).send("req-1")).isEqualTo("sent req-1");
+        assertThat(target.executed).isEqualTo(1);
+        verify(registry, never()).release(any());
     }
 
     @Test
