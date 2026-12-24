@@ -13,6 +13,10 @@ DDK follows [Semantic Versioning](https://semver.org/) with the usual 0.x caveat
 
 ## [Unreleased]
 
+## [1.3.2] - 2027-01-01
+
+A bug fix release for the event, projection and concurrency starters. The defects show up when several services share a database account, when Redis does not answer while a lock is released, when `resubmit-max-attempts` is set, and when an `Error` stops a background schedule. Applications that use the projection starter with a shared MySQL or PostgreSQL account should upgrade first: a missing pending table rolls back the business transaction. Nothing needs to change in the application. The public API, table schemas, message formats and Redis data are the same, so 1.3.0, 1.3.1 and 1.3.2 instances can run side by side.
+
 ### Fixed
 
 - The projection starter creates its pending table when another database or schema on the same server, visible to the same account, already has a table of that name. Startup used to take the other application's table for its own and create nothing, and the first `markDirty` then failed and rolled back the business transaction. This happened when several services share a MySQL or PostgreSQL account. The expiry index of the processed message table was skipped in the same way. Affected: 0.9.0 to 1.3.1 for the table, 1.1.0 to 1.3.1 for the index; an account that sees only its own database avoids both. A table name with a prefix, such as `ops.ddk_projection_pending`, now names the database on MySQL.
@@ -432,7 +436,8 @@ The first release: the DDD foundation on a Spring Boot 4.1 baseline.
 Starter implementation classes live in `com.ddk.<starter>.starter.internal` packages and are not public API: `CacheInvalidationListener`, `CacheInvalidationMessage`, `RedisCacheInvalidationPublisher`, `MicrometerCacheMetrics`, `JitteredTtlFunction`, `SpringDomainEventPublisher` and `TraceIdResponseFilter`. Generated projects check this with `DDK_INTERNALS_MUST_NOT_BE_USED`.
 - The springdoc dependency from `ddk-web-starter`; add it in the application when API docs are needed
 
-[Unreleased]: https://github.com/poppycoderr/domain-driven-kit/compare/v1.3.1...HEAD
+[Unreleased]: https://github.com/poppycoderr/domain-driven-kit/compare/v1.3.2...HEAD
+[1.3.2]: https://github.com/poppycoderr/domain-driven-kit/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/poppycoderr/domain-driven-kit/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/poppycoderr/domain-driven-kit/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/poppycoderr/domain-driven-kit/compare/v1.1.0...v1.2.0
