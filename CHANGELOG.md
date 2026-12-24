@@ -30,6 +30,8 @@ DDK follows [Semantic Versioning](https://semver.org/) with the usual 0.x caveat
 - An `Error` such as `NoClassDefFoundError` during a projection refresh, a round of event maintenance or a sample of the publication counts no longer stops the schedule until the application restarts. It is logged, and the next round runs.
 - `IdempotentConsumer.purgeOlderThan` ends when it is called inside a repeatable-read transaction and another instance has already deleted the records. It used to loop without end; scheduled maintenance runs outside a transaction and was not affected.
 - On PostgreSQL with several schemas in the `search_path`, `ddk.event.inbox` no longer creates a second processed message table when one already exists in a schema further down the path. The new, empty table hid the existing one, so messages that had been handled were handled again.
+- On MySQL, transactions that mark different new entries for a projection at the same time no longer deadlock. `Projections.markDirty` updated first and inserted when there was nothing to update; at the default isolation level, such an update locks the gap, so each transaction waited for the other's insert and one of them was rolled back, together with the business change. The more writes ran at once, the more failed: about a third to a half of the requests with ten clients creating entries. Affected: every release with the projection starter up to 1.3.1, on MySQL at `REPEATABLE READ`; `READ COMMITTED` avoids it there.
+- A mark is no longer lost when the worker finishes and deletes an existing mark of the same entry just as a second transaction marks it again. The read model could keep an old state until the next change.
 
 ## [1.3.0] - 2026-12-20
 
