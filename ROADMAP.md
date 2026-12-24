@@ -90,9 +90,20 @@ DDK has one version number, but its modules are not equally proven. Each one has
 
 The MCP starter stays a preview: Spring AI 2.1.1's MCP server still negotiates 2025-11-25, not the 2026-07-28 revision.
 
+## Next: 1.4
+
+**Goal: consolidate what is there.** No new starters and no new features. The defects found since 1.0 were all in existing features, most of them in the event and projection starters, and several showed up only when two services share a database or two instances run at once. No date.
+
+- [ ] **One implementation per mechanism.** The table lookup at startup existed twice and the background schedule three times, so the same defect had to be fixed in each copy
+- [ ] **Tests with several services and instances.** Two services on one database server, a batch filled with publications that never succeed, one failing consumer in a group, Redis not answering while a lock is released
+- [ ] **A clearer event starter.** Its internals are split by what they do: publishing, RocketMQ, deduplication, maintenance and metrics. The module, its public API and its properties stay as they are
+- [ ] **Cheaper releases.** A shorter README, and a script that moves the version numbers in the documentation and checks that none was missed
+
+The Spring Boot, Spring AI, Spring Modulith and Java versions stay on their current minor lines; patch updates continue.
+
 ## Candidate pool
 
-No order and no dates. An item moves into a release when there is a concrete need for it.
+No order and no dates. An item moves into a release when someone outside this repository asks for it, or when a project outside this repository runs into the need.
 
 | Candidate | Notes |
 |---|---|
