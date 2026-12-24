@@ -1,5 +1,6 @@
 package com.ddk.event.starter.internal;
 
+import com.ddk.event.starter.internal.rocketmq.RocketMqEventTransport;
 import com.ddk.event.starter.consumer.IntegrationEventConsumer;
 import com.ddk.event.starter.consumer.IntegrationEventDispatcher;
 import com.ddk.event.starter.consumer.ReceivedEvent;

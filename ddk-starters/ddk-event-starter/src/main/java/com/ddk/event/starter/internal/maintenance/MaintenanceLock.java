@@ -1,4 +1,4 @@
-package com.ddk.event.starter.internal;
+package com.ddk.event.starter.internal.maintenance;
 
 /**
  * 让一轮维护在多个实例之间互斥。

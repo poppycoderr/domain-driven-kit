@@ -2,8 +2,8 @@ package com.ddk.event.starter.config;
 
 import com.ddk.event.starter.consumer.IntegrationEventDispatcher;
 import com.ddk.event.starter.consumer.UndeliverableEventHandler;
-import com.ddk.event.starter.internal.RocketMqConsumerMetrics;
-import com.ddk.event.starter.internal.RocketMqEventConsumers;
+import com.ddk.event.starter.internal.rocketmq.RocketMqConsumerMetrics;
+import com.ddk.event.starter.internal.rocketmq.RocketMqEventConsumers;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.apache.rocketmq.client.consumer.DefaultMQPushConsumer;
 import org.springframework.beans.factory.ObjectProvider;

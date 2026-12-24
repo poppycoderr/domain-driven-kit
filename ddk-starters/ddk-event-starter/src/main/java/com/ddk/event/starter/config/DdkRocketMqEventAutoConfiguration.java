@@ -2,7 +2,7 @@ package com.ddk.event.starter.config;
 
 import com.ddk.core.jackson.IdentifierJacksonModule;
 import com.ddk.event.starter.internal.EventObservations;
-import com.ddk.event.starter.internal.RocketMqEventTransport;
+import com.ddk.event.starter.internal.rocketmq.RocketMqEventTransport;
 import io.micrometer.observation.ObservationRegistry;
 import org.apache.rocketmq.client.exception.MQClientException;
 import org.apache.rocketmq.client.producer.DefaultMQProducer;

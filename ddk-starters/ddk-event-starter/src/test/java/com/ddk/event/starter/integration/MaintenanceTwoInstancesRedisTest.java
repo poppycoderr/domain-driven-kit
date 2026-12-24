@@ -2,9 +2,9 @@ package com.ddk.event.starter.integration;
 
 import com.ddk.core.domain.DomainEventPublisher;
 import com.ddk.event.starter.config.DdkEventProperties;
-import com.ddk.event.starter.internal.EventMaintenance;
-import com.ddk.event.starter.internal.IntegrationEventRouting;
-import com.ddk.event.starter.internal.ShedLockMaintenanceLock;
+import com.ddk.event.starter.internal.maintenance.EventMaintenance;
+import com.ddk.event.starter.internal.publish.IntegrationEventRouting;
+import com.ddk.event.starter.internal.maintenance.ShedLockMaintenanceLock;
 import com.ddk.test.containers.DdkContainers;
 import com.ddk.test.containers.RedisContainer;
 import net.javacrumbs.shedlock.core.LockProvider;

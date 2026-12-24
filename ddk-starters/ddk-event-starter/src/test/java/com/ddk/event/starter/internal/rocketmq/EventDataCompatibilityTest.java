@@ -1,4 +1,4 @@
-package com.ddk.event.starter.internal;
+package com.ddk.event.starter.internal.rocketmq;
 
 import com.ddk.compat.Releases;
 import com.ddk.compat.ShipmentDispatched;

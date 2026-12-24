@@ -1,5 +1,6 @@
-package com.ddk.event.starter.internal;
+package com.ddk.event.starter.internal.rocketmq;
 
+import com.ddk.event.starter.internal.publish.IntegrationEventRouting;
 import com.ddk.core.domain.IntegrationEvent;
 import org.apache.rocketmq.client.exception.MQClientException;
 import org.apache.rocketmq.client.producer.DefaultMQProducer;
