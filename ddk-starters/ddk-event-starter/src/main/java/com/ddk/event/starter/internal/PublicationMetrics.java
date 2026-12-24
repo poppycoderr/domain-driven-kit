@@ -1,5 +1,6 @@
 package com.ddk.event.starter.internal;
 
+import com.ddk.core.internal.BackgroundTask;
 import com.ddk.event.starter.config.DdkEventProperties;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -19,9 +20,6 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
 
 /**
  * 发布记录按状态的数量：{@code ddk.event.publications{status=published|processing|failed|resubmitted|abandoned}}，
@@ -59,7 +57,8 @@ public class PublicationMetrics implements SmartInitializingSingleton, SmartLife
 
     private volatile int failures;
 
-    private @Nullable ScheduledExecutorService executor;
+    private final BackgroundTask task = new BackgroundTask("ddk-publication-metrics", this::sampleOnce,
+            e -> log.error("Sampling event publications failed, will try again at the next sample", e));
 
     public PublicationMetrics(ObjectProvider<MeterRegistry> registry, ObjectProvider<EventPublicationRepository> repository,
             DdkEventProperties.Publications settings) {
@@ -145,37 +144,17 @@ public class PublicationMetrics implements SmartInitializingSingleton, SmartLife
         if (publications == null) {
             return;
         }
-        ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor(runnable -> {
-            Thread thread = new Thread(runnable, "ddk-publication-metrics");
-            thread.setDaemon(true);
-            return thread;
-        });
-        long first = Math.min(interval.toMillis(), MAX_FIRST_DELAY.toMillis());
-        scheduler.scheduleWithFixedDelay(this::sampleSafely, first, interval.toMillis(), TimeUnit.MILLISECONDS);
-        executor = scheduler;
-    }
-
-    private void sampleSafely() {
-        try {
-            sampleOnce();
-        } catch (Throwable e) {
-            // 定时任务抛出任何异常后就不再被调度，Error 也不例外
-            log.error("Sampling event publications failed, will try again at the next sample", e);
-        }
+        task.start(interval.compareTo(MAX_FIRST_DELAY) < 0 ? interval : MAX_FIRST_DELAY, interval);
     }
 
     @Override
     public void stop() {
-        ScheduledExecutorService scheduler = executor;
-        if (scheduler != null) {
-            scheduler.shutdownNow();
-            executor = null;
-        }
+        task.stop(true);
     }
 
     @Override
     public boolean isRunning() {
-        return executor != null;
+        return task.isRunning();
     }
 
     private record Sample(

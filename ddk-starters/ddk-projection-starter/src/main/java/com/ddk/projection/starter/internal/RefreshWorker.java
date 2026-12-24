@@ -1,5 +1,6 @@
 package com.ddk.projection.starter.internal;
 
+import com.ddk.core.internal.BackgroundTask;
 import com.ddk.core.context.Operator;
 import com.ddk.core.context.OperatorContext;
 import com.ddk.projection.starter.Projection;
@@ -11,10 +12,6 @@ import java.time.Duration;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.Executors;
-import java.util.concurrent.RejectedExecutionException;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -58,9 +55,7 @@ public class RefreshWorker implements SmartLifecycle {
 
     private final AtomicBoolean queued = new AtomicBoolean();
 
-    private volatile ScheduledExecutorService executor = newExecutor();
-
-    private volatile boolean running;
+    private final BackgroundTask task = new BackgroundTask("ddk-projection", this::sweep, RefreshWorker::logFailure);
 
     public RefreshWorker(Collection<Projection> projections, PendingRefreshes pending, int batchSize, Duration sweepInterval,
             Duration retryDelay, Duration maxRetryDelay, Duration leaseTime) {
@@ -83,24 +78,23 @@ public class RefreshWorker implements SmartLifecycle {
      * 尽快处理一轮。已经有一轮在排队时不重复排队。
      */
     public void wake() {
-        if (!running || !queued.compareAndSet(false, true)) {
-            return;
-        }
-        try {
-            executor.execute(this::sweep);
-        } catch (RejectedExecutionException e) {
+        if (task.isRunning() && queued.compareAndSet(false, true) && !task.runSoon()) {
             queued.set(false);
         }
     }
 
     private void sweep() {
         queued.set(false);
-        try {
-            drain();
-        } catch (RuntimeException e) {
+        drain();
+    }
+
+    /**
+     * 没处理完的标记在租约过期后再次被领取。
+     */
+    private static void logFailure(Throwable e) {
+        if (e instanceof RuntimeException) {
             log.warn("Could not process pending projection refreshes, will try again at the next sweep", e);
-        } catch (Throwable e) {
-            // 定时任务抛出任何异常后就不再被调度，Error 也不例外；没处理完的标记在租约过期后再次被领取
+        } else {
             log.error("Processing pending projection refreshes failed with an error, will try again at the next sweep", e);
         }
     }
@@ -120,7 +114,7 @@ public class RefreshWorker implements SmartLifecycle {
                     refreshed++;
                 }
             }
-        } while (batch.size() == batchSize && running);
+        } while (batch.size() == batchSize && task.isRunning());
         return refreshed;
     }
 
@@ -169,33 +163,20 @@ public class RefreshWorker implements SmartLifecycle {
 
     @Override
     public void start() {
-        if (executor.isShutdown()) {
-            executor = newExecutor();
-        }
-        if (!running) {
+        if (!task.isRunning()) {
             metrics.bind(projections.keySet(), pending);
         }
-        running = true;
-        executor.scheduleWithFixedDelay(this::sweep, sweepInterval.toMillis(), sweepInterval.toMillis(), TimeUnit.MILLISECONDS);
+        task.start(sweepInterval, sweepInterval);
         wake();
     }
 
     @Override
     public void stop() {
-        running = false;
-        executor.shutdown();
+        task.stop(false);
     }
 
     @Override
     public boolean isRunning() {
-        return running;
-    }
-
-    private static ScheduledExecutorService newExecutor() {
-        return Executors.newSingleThreadScheduledExecutor(runnable -> {
-            Thread thread = new Thread(runnable, "ddk-projection");
-            thread.setDaemon(true);
-            return thread;
-        });
+        return task.isRunning();
     }
 }
