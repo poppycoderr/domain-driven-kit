@@ -50,6 +50,8 @@ public class PendingRefreshes {
 
     private static final int MAX_TENANT_LENGTH = 64;
 
+    private static final int MAX_MARK_ATTEMPTS = 5;
+
     private final JdbcTemplate jdbc;
 
     private final TransactionTemplate nested;
@@ -74,10 +76,13 @@ public class PendingRefreshes {
      * 保留领取，处理完确认时会发现代次变了。失败次数和最近的错误保留：一条一直刷新失败、又不断被标记的数据仍然算作失败，
      * 出现在 {@link #failing} 和 {@link #failures} 里，直到有一次刷新成功、标记被删除。
      * <p>
+     * 先用不加锁的查询判断有没有标记，有才更新。不能直接更新、没有命中再插入：MySQL 默认的可重复读下，没有命中的更新会锁住间隙，
+     * 两个事务同时标记不同的新数据时，各自的插入都等着对方的间隙锁，形成死锁，业务事务随之回滚。
+     * <p>
      * 插入放在嵌套事务（保存点）里：两个事务同时标记同一条数据时后一个会撞上主键，只回滚到保存点再改成更新，
-     * 不会让 PostgreSQL 这类数据库把整个外层事务标记为失败。
-     */
-    /**
+     * 不会让 PostgreSQL 这类数据库把整个外层事务标记为失败。撞上的标记可能在更新之前被 worker 处理完删掉，这时重新插入，
+     * 否则这次变化没有标记，读模型会停在旧状态。
+     *
      * @param tenant 数据所属的租户，没有租户时为空字符串
      * @throws IllegalArgumentException 租户标识超过 64 个字符
      */
@@ -85,16 +90,33 @@ public class PendingRefreshes {
         if (tenant.length() > MAX_TENANT_LENGTH) {
             throw new IllegalArgumentException("Tenant id longer than " + MAX_TENANT_LENGTH + " characters: " + tenant);
         }
-        if (touch(projection, tenant, id) > 0) {
-            return;
+        for (int attempt = 1; ; attempt++) {
+            if (exists(projection, tenant, id) && touch(projection, tenant, id) > 0) {
+                return;
+            }
+            try {
+                insert(projection, tenant, id);
+                return;
+            } catch (DuplicateKeyException e) {
+                if (touch(projection, tenant, id) > 0) {
+                    return;
+                }
+                if (attempt == MAX_MARK_ATTEMPTS) {
+                    throw e;
+                }
+            }
         }
-        try {
-            nested.executeWithoutResult(status -> jdbc.update("INSERT INTO " + table
-                            + " (projection, tenant_id, entity_id, version, generation, attempts, available_at) VALUES (?, ?, ?, 1, ?, 0, ?)",
-                    projection, tenant, id, newToken(), dueNow()));
-        } catch (DuplicateKeyException e) {
-            touch(projection, tenant, id);
-        }
+    }
+
+    private boolean exists(String projection, String tenant, String id) {
+        return !jdbc.queryForList("SELECT 1 FROM " + table + " WHERE projection = ? AND tenant_id = ? AND entity_id = ?",
+                Integer.class, projection, tenant, id).isEmpty();
+    }
+
+    private void insert(String projection, String tenant, String id) {
+        nested.executeWithoutResult(status -> jdbc.update("INSERT INTO " + table
+                        + " (projection, tenant_id, entity_id, version, generation, attempts, available_at) VALUES (?, ?, ?, 1, ?, 0, ?)",
+                projection, tenant, id, newToken(), dueNow()));
     }
 
     private int touch(String projection, String tenant, String id) {

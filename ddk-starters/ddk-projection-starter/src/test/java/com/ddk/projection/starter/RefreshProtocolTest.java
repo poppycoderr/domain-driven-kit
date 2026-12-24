@@ -3,11 +3,13 @@ package com.ddk.projection.starter;
 import com.ddk.core.context.OperatorContext;
 import com.ddk.projection.starter.internal.PendingRefreshes;
 import com.ddk.projection.starter.internal.RefreshWorker;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataAccessException;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
@@ -20,6 +22,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
@@ -27,6 +30,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -96,6 +100,38 @@ class RefreshProtocolTest {
         assertThat(pending.due(10)).as("backing off after the failure").isEmpty();
         assertThat(pending.retryFailed("catalog")).isEqualTo(1);
         assertThat(pending.due(10)).as("retried at once").hasSize(1);
+    }
+
+    @Test
+    @DisplayName("两个事务同时标记不同的新数据，互不等待：MySQL 上没有命中的 UPDATE 会锁住间隙，让别人的插入等待，并发时死锁")
+    void marksOfDifferentEntriesDoNotBlockEachOther() {
+        transaction.executeWithoutResult(status -> {
+            pending.mark("catalog", "", "1");
+            Future<?> other = executor.submit(() -> transaction.executeWithoutResult(inner -> pending.mark("catalog", "", "2")));
+            assertThat(other).as("a second transaction marks another entry while the first is open").succeedsWithin(Duration.ofSeconds(5));
+        });
+
+        assertThat(pending.count("catalog")).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("插入撞上别人的标记、更新之前那条标记又被处理完删掉：重新插入，这次变化不会没有标记")
+    void aMarkThatDisappearsBeforeTheUpdateIsInsertedAgain() {
+        AtomicBoolean interfere = new AtomicBoolean(true);
+        PendingRefreshes racing = new PendingRefreshes(new JdbcTemplate(Objects.requireNonNull(jdbc.getDataSource())) {
+
+            @Override
+            public int update(String sql, @Nullable Object... args) {
+                if (!sql.startsWith("INSERT") || !interfere.getAndSet(false)) {
+                    return super.update(sql, args);
+                }
+                throw new DuplicateKeyException("another transaction marked the entry, and its mark is gone by now");
+            }
+        }, new DataSourceTransactionManager(Objects.requireNonNull(jdbc.getDataSource())), "protocol_pending", clock);
+
+        racing.mark("catalog", "", "1");
+
+        assertThat(pending.count("catalog")).isEqualTo(1);
     }
 
     @Test
