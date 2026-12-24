@@ -29,6 +29,7 @@ DDK follows [Semantic Versioning](https://semver.org/) with the usual 0.x caveat
 - With `ddk.event.rocketmq.consumer.max-attempts`, one failing consumer no longer makes the consumers after it in the same group miss the event. On the last delivery before the message goes to the `UndeliverableEventHandler`, every matching consumer runs, and the log names those that failed. `IntegrationEventDispatcher.dispatchToEach` is the new method behind it.
 - An `Error` such as `NoClassDefFoundError` during a projection refresh, a round of event maintenance or a sample of the publication counts no longer stops the schedule until the application restarts. It is logged, and the next round runs.
 - `IdempotentConsumer.purgeOlderThan` ends when it is called inside a repeatable-read transaction and another instance has already deleted the records. It used to loop without end; scheduled maintenance runs outside a transaction and was not affected.
+- On PostgreSQL with several schemas in the `search_path`, `ddk.event.inbox` no longer creates a second processed message table when one already exists in a schema further down the path. The new, empty table hid the existing one, so messages that had been handled were handled again.
 
 ## [1.3.0] - 2026-12-20
 

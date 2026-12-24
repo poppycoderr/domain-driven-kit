@@ -1,6 +1,6 @@
 package com.ddk.event.starter.inbox;
 
-import org.jspecify.annotations.Nullable;
+import com.ddk.core.internal.TableLookup;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
@@ -11,18 +11,13 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import java.sql.DatabaseMetaData;
-import java.sql.ResultSet;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
-import java.util.function.UnaryOperator;
 import java.util.regex.Pattern;
 
 /**
@@ -57,9 +52,6 @@ public class IdempotentConsumer {
     private static final Logger log = LoggerFactory.getLogger(IdempotentConsumer.class);
 
     private static final Pattern TABLE_NAME = Pattern.compile("[A-Za-z_][A-Za-z0-9_.]*");
-
-    private static final List<UnaryOperator<String>> SPELLINGS = List.of(
-            UnaryOperator.identity(), name -> name.toUpperCase(Locale.ROOT), name -> name.toLowerCase(Locale.ROOT));
 
     private final JdbcTemplate jdbc;
 
@@ -191,13 +183,13 @@ public class IdempotentConsumer {
     }
 
     /**
-     * 把已处理表准备好。{@code initialize} 为 true 时建表，并在没有以 {@code processed_at} 开头的索引时补上 {@link #expiryIndex}；
+     * 把已处理表准备好。{@code initialize} 为 true 时，表不存在就建表，并在没有以 {@code processed_at} 开头的索引时补上 {@link #expiryIndex}；
      * 为 false 时不改表结构，表存在却没有到期索引时记录一条警告，它只影响清理的效率。
      * <p>
      * 两个实例同时启动时可能都去建索引，后一个失败；这时再查一次，索引已经在了就不算失败。
      */
     public void prepare(boolean initialize) {
-        if (initialize) {
+        if (initialize && columns().isEmpty()) {
             jdbc.execute(schema());
         }
         if (columns().isEmpty() || leadingIndexColumns().contains("processed_at")) {
@@ -218,51 +210,10 @@ public class IdempotentConsumer {
     }
 
     private Set<String> columns() {
-        return metadata((metaData, catalog, schema, name) -> metaData.getColumns(catalog, schema, name, null), false);
+        return Objects.requireNonNull(jdbc.execute((ConnectionCallback<Set<String>>) connection -> TableLookup.columns(connection, table)));
     }
 
     private Set<String> leadingIndexColumns() {
-        return metadata((metaData, catalog, schema, name) -> metaData.getIndexInfo(catalog, schema, name, false, true), true);
-    }
-
-    /**
-     * 按表名原样、大写、小写依次查元数据：不同数据库对未加引号的标识符大小写处理不同。
-     * <p>
-     * 只查语句实际会用到的那个库和 schema。传 null 会查到账号看得见的所有库：同一个数据库服务上别的应用有同名的表时，
-     * 这里会以为索引已经存在，不再建索引。表名带前缀时，前缀在 MySQL 里是库名（catalog），在 PostgreSQL、H2 里是 schema。
-     */
-    private Set<String> metadata(MetaDataQuery query, boolean leadingOnly) {
-        Set<String> values = jdbc.execute((ConnectionCallback<Set<String>>) connection -> {
-            DatabaseMetaData metaData = connection.getMetaData();
-            int dot = table.lastIndexOf('.');
-            String qualifier = dot < 0 ? null : table.substring(0, dot);
-            String name = table.substring(dot + 1);
-            boolean schemas = metaData.supportsSchemasInTableDefinitions();
-            for (UnaryOperator<String> spelling : SPELLINGS) {
-                String prefix = qualifier == null ? null : spelling.apply(qualifier);
-                String catalog = schemas || prefix == null ? connection.getCatalog() : prefix;
-                String schema = !schemas ? null : prefix == null ? connection.getSchema() : prefix;
-                Set<String> found = new LinkedHashSet<>();
-                try (ResultSet rs = query.run(metaData, catalog, schema, spelling.apply(name))) {
-                    while (rs.next()) {
-                        String column = rs.getString("COLUMN_NAME");
-                        if (column != null && (!leadingOnly || rs.getShort("ORDINAL_POSITION") == 1)) {
-                            found.add(column.toLowerCase(Locale.ROOT));
-                        }
-                    }
-                }
-                if (!found.isEmpty()) {
-                    return found;
-                }
-            }
-            return Set.of();
-        });
-        return values == null ? Set.of() : values;
-    }
-
-    @FunctionalInterface
-    private interface MetaDataQuery {
-
-        ResultSet run(DatabaseMetaData metaData, @Nullable String catalog, @Nullable String schema, String table) throws java.sql.SQLException;
+        return Objects.requireNonNull(jdbc.execute((ConnectionCallback<Set<String>>) connection -> TableLookup.leadingIndexColumns(connection, table)));
     }
 }
