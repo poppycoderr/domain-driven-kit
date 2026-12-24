@@ -1,5 +1,6 @@
 package com.ddk.projection.starter.internal;
 
+import com.ddk.core.internal.TableLookup;
 import com.ddk.projection.starter.FailedRefresh;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -11,24 +12,16 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import java.sql.Connection;
-import java.sql.DatabaseMetaData;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.sql.Statement;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.function.Function;
-import java.util.function.UnaryOperator;
 import java.util.regex.Pattern;
 
 /**
@@ -52,9 +45,6 @@ public class PendingRefreshes {
     private static final Logger log = LoggerFactory.getLogger(PendingRefreshes.class);
 
     private static final Pattern TABLE_NAME = Pattern.compile("[A-Za-z_][A-Za-z0-9_.]*");
-
-    private static final List<UnaryOperator<String>> SPELLINGS = List.of(
-            UnaryOperator.identity(), name -> name.toUpperCase(Locale.ROOT), name -> name.toLowerCase(Locale.ROOT));
 
     private static final int MAX_ERROR_LENGTH = 500;
 
@@ -429,85 +419,11 @@ public class PendingRefreshes {
     }
 
     private Set<String> columnsOf(String tableName) {
-        return inTable(tableName, metaData -> metaData::getColumns, "COLUMN_NAME", rs -> true);
+        return Objects.requireNonNull(jdbc.execute((ConnectionCallback<Set<String>>) connection -> TableLookup.columns(connection, tableName)));
     }
 
-    /**
-     * 各个索引的第一列。
-     */
     private Set<String> leadingIndexColumns() {
-        return inTable(table, metaData -> (catalog, schema, name, ignored) -> metaData.getIndexInfo(catalog, schema, name, false, true),
-                "COLUMN_NAME", rs -> rs.getShort("ORDINAL_POSITION") == 1);
-    }
-
-    /**
-     * 只查语句实际会用到的那个库和 schema。传 null 会查到账号看得见的所有库：同一个数据库服务上别的应用有同名的表时，
-     * 这里会以为表已经存在，不再建表。表名带前缀时，前缀在 MySQL 里是库名（catalog），在 PostgreSQL、H2 里是 schema。
-     * <p>
-     * PostgreSQL 的 {@code search_path} 可以有多个 schema，表不一定在当前的那个里。当前 schema 里没有、语句却能用到这张表时，
-     * 再到所有 schema 里找，否则会在当前 schema 里另建一张，盖住原来的表和里面的标记。
-     */
-    private Set<String> inTable(String tableName, Function<DatabaseMetaData, MetaDataQuery> query, String column, RowFilter filter) {
-        Set<String> values = jdbc.execute((ConnectionCallback<Set<String>>) connection -> {
-            DatabaseMetaData metaData = connection.getMetaData();
-            int dot = tableName.lastIndexOf('.');
-            String prefix = dot < 0 ? null : tableName.substring(0, dot);
-            String name = tableName.substring(dot + 1);
-            MetaDataQuery run = query.apply(metaData);
-            if (!metaData.supportsSchemasInTableDefinitions()) {
-                return find(run, prefix == null ? connection.getCatalog() : prefix, null, name, column, filter);
-            }
-            Set<String> found = find(run, connection.getCatalog(), prefix == null ? connection.getSchema() : prefix, name, column, filter);
-            if (found.isEmpty() && prefix == null && resolves(connection, tableName)) {
-                return find(run, connection.getCatalog(), null, name, column, filter);
-            }
-            return found;
-        });
-        return values == null ? Set.of() : values;
-    }
-
-    /**
-     * 按名称原样、大写、小写依次查：不同数据库对未加引号的标识符大小写处理不同，schema 的名称也一样。
-     */
-    private static Set<String> find(MetaDataQuery query, @Nullable String catalog, @Nullable String schema, String name, String column,
-            RowFilter filter) throws SQLException {
-        for (UnaryOperator<String> spelling : SPELLINGS) {
-            for (String spelledSchema : schema == null ? new @Nullable String[] {null} : new @Nullable String[] {schema, spelling.apply(schema)}) {
-                Set<String> found = new LinkedHashSet<>();
-                try (ResultSet rs = query.run(catalog, spelledSchema, spelling.apply(name), null)) {
-                    while (rs.next()) {
-                        String value = rs.getString(column);
-                        if (value != null && filter.test(rs)) {
-                            found.add(value.toLowerCase(Locale.ROOT));
-                        }
-                    }
-                }
-                if (!found.isEmpty()) {
-                    return found;
-                }
-            }
-        }
-        return Set.of();
-    }
-
-    private static boolean resolves(Connection connection, String tableName) {
-        try (Statement statement = connection.createStatement(); ResultSet ignored = statement.executeQuery("SELECT 1 FROM " + tableName + " WHERE 1 = 0")) {
-            return true;
-        } catch (SQLException e) {
-            return false;
-        }
-    }
-
-    @FunctionalInterface
-    private interface MetaDataQuery {
-
-        ResultSet run(@Nullable String catalog, @Nullable String schema, String table, @Nullable String pattern) throws SQLException;
-    }
-
-    @FunctionalInterface
-    private interface RowFilter {
-
-        boolean test(ResultSet rs) throws SQLException;
+        return Objects.requireNonNull(jdbc.execute((ConnectionCallback<Set<String>>) connection -> TableLookup.leadingIndexColumns(connection, table)));
     }
 
     private Timestamp now() {

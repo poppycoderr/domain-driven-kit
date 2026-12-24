@@ -67,4 +67,29 @@ class IdempotentConsumerPostgresTest {
     void addsTheExpiryIndexOnlyWhenAllowed() {
         InboxCleanupChecks.addsTheExpiryIndexOnlyWhenAllowed(jdbc, transactionManager);
     }
+
+    /**
+     * {@code CREATE TABLE IF NOT EXISTS} 只看当前 schema：表在 search_path 后面的 schema 里时，它会在当前 schema 里另建一张空表，
+     * 盖住原来的表，已经处理过的消息会再处理一次。
+     */
+    @Test
+    void aTableFurtherDownTheSearchPathIsKept() {
+        IdempotentConsumer owner = inSchemas("shared", "shared");
+        owner.prepare(true);
+        assertThat(owner.handle("welcome-mail", "evt-9", () -> { })).isTrue();
+
+        IdempotentConsumer consumer = inSchemas("app", "app,shared");
+        consumer.prepare(true);
+
+        assertThat(consumer.isProcessed("welcome-mail", "evt-9")).as("the records that were already there").isTrue();
+    }
+
+    private static IdempotentConsumer inSchemas(String schema, String searchPath) {
+        jdbc.execute("CREATE SCHEMA IF NOT EXISTS " + schema);
+        String url = POSTGRES.getJdbcUrl();
+        DriverManagerDataSource dataSource = new DriverManagerDataSource(url + (url.contains("?") ? "&" : "?") + "currentSchema=" + searchPath,
+                POSTGRES.getUsername(), POSTGRES.getPassword());
+        return new IdempotentConsumer(new JdbcTemplate(dataSource), new DataSourceTransactionManager(dataSource), "ddk_processed_message",
+                Clock.systemUTC());
+    }
 }

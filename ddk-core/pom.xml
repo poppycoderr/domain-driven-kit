@@ -72,6 +72,12 @@
             <version>${archunit.version}</version>
             <scope>test</scope>
         </dependency>
+        <!-- 仅测试用：表结构检查需要一个真实的数据库 -->
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>

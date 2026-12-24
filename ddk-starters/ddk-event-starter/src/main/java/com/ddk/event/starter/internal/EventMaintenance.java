@@ -1,5 +1,6 @@
 package com.ddk.event.starter.internal;
 
+import com.ddk.core.internal.BackgroundTask;
 import com.ddk.event.starter.config.DdkEventProperties;
 import com.ddk.event.starter.inbox.IdempotentConsumer;
 import org.jspecify.annotations.Nullable;
@@ -13,9 +14,6 @@ import org.springframework.modulith.events.ResubmissionOptions;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -48,7 +46,8 @@ public class EventMaintenance implements SmartLifecycle {
      */
     private volatile int exhausted;
 
-    private @Nullable ScheduledExecutorService executor;
+    private final BackgroundTask task = new BackgroundTask("ddk-event-maintenance", this::runOnce,
+            e -> log.error("Event maintenance round failed, will try again in the next round", e));
 
     public EventMaintenance(@Nullable FailedEventPublications failed, @Nullable CompletedEventPublications completed,
             @Nullable IdempotentConsumer inbox, DdkEventProperties.Maintenance settings, MaintenanceLock lock) {
@@ -136,36 +135,16 @@ public class EventMaintenance implements SmartLifecycle {
                     + "resubmitted by several instances at once, and consumers see duplicates. Add ddk-job-starter or a LockProvider bean, "
                     + "or enable maintenance on one instance only");
         }
-        ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor(runnable -> {
-            Thread thread = new Thread(runnable, "ddk-event-maintenance");
-            thread.setDaemon(true);
-            return thread;
-        });
-        long interval = settings.getInterval().toMillis();
-        scheduler.scheduleWithFixedDelay(this::runSafely, interval, interval, TimeUnit.MILLISECONDS);
-        executor = scheduler;
-    }
-
-    private void runSafely() {
-        try {
-            runOnce();
-        } catch (Throwable e) {
-            // 定时任务抛出任何异常后就不再被调度，Error 也不例外
-            log.error("Event maintenance round failed, will try again in the next round", e);
-        }
+        task.start(settings.getInterval(), settings.getInterval());
     }
 
     @Override
     public void stop() {
-        ScheduledExecutorService scheduler = executor;
-        if (scheduler != null) {
-            scheduler.shutdown();
-            executor = null;
-        }
+        task.stop(false);
     }
 
     @Override
     public boolean isRunning() {
-        return executor != null;
+        return task.isRunning();
     }
 }
