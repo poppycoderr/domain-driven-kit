@@ -54,6 +54,9 @@ jobs:
       - name: Check the BOM against the parent pom
         run: python3 scripts/check-bom.py
 
+      - name: Check the version the documentation names
+        run: python3 scripts/docs-version.py --check
+
       - name: Test the installer
         run: scripts/test-ddk.sh
 
