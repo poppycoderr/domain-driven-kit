@@ -152,28 +152,32 @@ Without `DDK_REF` it uses the newest release. `DDK_REF=v0.9.0` picks a specific 
 
 ## Modules
 
-DDK is maintained by one person and is in its 0.x series: a minor release may contain breaking changes, each listed in the [changelog](./CHANGELOG.md), with the steps to take in the [upgrade guide](https://domaindrivenkit.com/ddk/upgrade). Releases from 0.10.0 on are published to Maven Central and as GitHub Releases; see [Verifying artifacts](#verifying-artifacts). [COMPATIBILITY.md](./COMPATIBILITY.md) lists what stays compatible between releases and what 1.0 freezes; [SUPPORT.md](./SUPPORT.md) says which versions get fixes, what DDK is tested against and how to roll back.
+DDK is maintained by one person and follows semantic versioning since 1.0: breaking changes come only in a major release, each listed in the [changelog](./CHANGELOG.md). [COMPATIBILITY.md](./COMPATIBILITY.md) says what stays compatible between releases, [SUPPORT.md](./SUPPORT.md) which versions get fixes and how to roll back, and the [support status](./ROADMAP.md#support-status) how each module is verified.
 
-| Module | Capability | Status |
-|---|---|---|
-| `ddk-core` | Domain model primitives, `ApiResponse`, exceptions, pagination, mapper registry, repository contract | Usable |
-| `ddk-test` | Assertions on aggregates and business rules, Testcontainers presets for Redis, MySQL and RocketMQ | Usable, used by DDK's own tests |
-| `ddk-mybatis` | MyBatis-Plus repository implementation, query parsing, pagination, optimistic locking, domain event publishing | Usable, with H2 integration tests |
-| `ddk-web-starter` | Jackson, CORS, global exception handling, and the error contract in OpenAPI docs when springdoc is present, configurable under `ddk.web.*` | Usable |
-| `ddk-mybatis-starter` | Pagination, optimistic locking, full-table update/delete guard, snowflake IDs, audit fields and multi-tenancy from the operator context, configurable under `ddk.mybatis.*` | Usable, with H2 integration tests |
-| `ddk-event-starter` | Spring-backed domain event publisher | Usable |
-| `ddk-mcp-starter` | Application use cases as MCP tools: argument validation, error codes, audit log, streamable HTTP by default | Usable, with MCP client end-to-end tests |
-| `ddk-concurrency-starter` | `@AggregateLock`, `@Idempotent` and `@RateLimit` on Redisson: one operation per aggregate, one execution per request, a call budget per user or tenant | Usable, with Redis integration tests |
-| `ddk-job-starter` | `@Scheduled` jobs that run on one instance at a time, on ShedLock with the lock in Redis | Usable, with Redis integration tests |
-| `ddk-projection-starter` | Read models refreshed from the write model: marked in the transaction, refreshed after commit, retried, rebuildable | Usable, tested on H2, MySQL and PostgreSQL |
-| `ddk-redis-starter` | JSON `RedisTemplate` with a deserialization type allow-list | Usable |
-| `ddk-cache-starter` | Caffeine (L1) + Redis (L2) two-level cache with cross-instance invalidation and Redis failure fallback | Usable, with Redis integration tests |
-| `ddk-archguard-starter` | ArchUnit rules for layering and domain purity | Usable |
-| `ddk-dependencies` | BOM, so downstream projects stop writing versions | Usable |
-| `ddk-db-starter` | Named data sources with configurable pools and a validated primary | Usable, tested on PostgreSQL and MySQL |
-| `ddk-tracer-starter` | Distributed tracing with the trace ID in a response header | Usable |
-| `ddk-archetypes` | Three- and four-layer Maven archetypes with architecture tests in every generated project | Usable, with integration tests on generated projects |
-| `ddk-examples` | `ddk-example-user`: a runnable four-layer user registration example. [`ddk-mall`](./ddk-examples/ddk-mall): a reference application where order, inventory and payment contexts work together through integration events, using every starter side by side | Usable |
+<p align="center">
+    <img src="./assets/diagrams/ddk-module-map.en.svg" alt="DDK module map" />
+</p>
+
+| Module | Capability |
+|---|---|
+| `ddk-core` | Domain model primitives, `ApiResponse`, exceptions, pagination, mapper registry, repository contract |
+| `ddk-test` | Assertions on aggregates and business rules, Testcontainers presets for Redis, MySQL and RocketMQ |
+| `ddk-mybatis` | MyBatis-Plus repository implementation, query parsing, pagination, optimistic locking, domain event publishing |
+| `ddk-web-starter` | Jackson, CORS, global exception handling, and the error contract in OpenAPI docs when springdoc is present, configurable under `ddk.web.*` |
+| `ddk-mybatis-starter` | Pagination, optimistic locking, full-table update/delete guard, snowflake IDs, audit fields and multi-tenancy from the operator context, configurable under `ddk.mybatis.*` |
+| `ddk-event-starter` | Domain events after commit, a transactional outbox, RocketMQ delivery and consumers, idempotent handling, scheduled maintenance |
+| `ddk-mcp-starter` | Preview. Application use cases as MCP tools: argument validation, error codes, audit log, streamable HTTP by default |
+| `ddk-concurrency-starter` | `@AggregateLock`, `@Idempotent` and `@RateLimit` on Redisson: one operation per aggregate, one execution per request, a call budget per user or tenant |
+| `ddk-job-starter` | `@Scheduled` jobs that run on one instance at a time, on ShedLock with the lock in Redis |
+| `ddk-projection-starter` | Read models refreshed from the write model: marked in the transaction, refreshed after commit, retried, rebuildable |
+| `ddk-redis-starter` | JSON `RedisTemplate` with a deserialization type allow-list |
+| `ddk-cache-starter` | Caffeine (L1) + Redis (L2) two-level cache with cross-instance invalidation and Redis failure fallback |
+| `ddk-archguard-starter` | ArchUnit rules for layering and domain purity |
+| `ddk-dependencies` | BOM, so downstream projects stop writing versions |
+| `ddk-db-starter` | Named data sources with configurable pools and a validated primary |
+| `ddk-tracer-starter` | Distributed tracing with the trace ID in a response header |
+| `ddk-archetypes` | Three- and four-layer Maven archetypes with architecture tests in every generated project |
+| `ddk-examples` | `ddk-example-user`: a runnable four-layer user registration example. [`ddk-mall`](./ddk-examples/ddk-mall): a reference application where order, inventory and payment contexts work together through integration events, using most starters side by side |
 
 ## Domain Model
 
@@ -228,80 +232,13 @@ class ArchitectureTest {
 
 A violation fails the build. See [`ddk-examples/ddk-example-user`](./ddk-examples/ddk-example-user) for a working example.
 
-## Module Layout
-
-<p align="center">
-    <img src="./assets/diagrams/ddk-module-map.en.svg" alt="DDK module map" />
-</p>
-
-```text
-domain-driven-kit
-├── ddk-dependencies      BOM, so downstream projects stop writing versions
-├── ddk-core              Core abstractions: domain model, exception, response, pagination, mapper, repository contract
-├── ddk-test              Domain assertions and Testcontainers presets
-├── ddk-mybatis           MyBatis-Plus repository implementation and query adapters
-├── ddk-starters          Spring Boot starter modules
-│   ├── ddk-web-starter
-│   ├── ddk-mybatis-starter
-│   ├── ddk-redis-starter
-│   ├── ddk-cache-starter
-│   ├── ddk-db-starter
-│   ├── ddk-tracer-starter
-│   ├── ddk-event-starter
-│   ├── ddk-mcp-starter
-│   ├── ddk-concurrency-starter
-│   ├── ddk-job-starter
-│   ├── ddk-projection-starter
-│   └── ddk-archguard-starter
-├── ddk-archetypes        3-layer / 4-layer project skeletons
-└── ddk-examples          Example applications
-```
-
-Inside `ddk-core`:
-
-```text
-com.ddk.core
-├── domain        Domain model primitives, zero framework dependencies
-├── repository    The GenericRepository contract
-├── page          PageQuery / PageResponse / Sort
-├── mapper        MapperProvider and @EnhancedMapper
-├── response      ApiResponse
-└── exception     ErrorCode and the exception hierarchy
-```
-
 ## Roadmap
 
 <p align="center">
     <img src="./assets/diagrams/ddk-roadmap.en.svg" alt="DDK roadmap" />
 </p>
 
-Released so far:
-
-1. **v0.1 Modern baseline**: Spring Boot 4.1 / Jackson 3 and the first GitHub Release
-2. **v0.2 AI collaboration**: generated projects ship `AGENTS.md` and Skills, ArchGuard reports violations agents can act on, an MCP starter on Spring AI
-3. **v0.3 Reliable domain events**: transactional outbox, Kafka / RocketMQ delivery, event contracts, idempotent consumers
-4. **v0.4 Middleware integrations**: aggregate locks, duplicate-submit protection and rate limits, scheduled jobs, Flyway, the error contract in API docs, `ddk-test`
-
-5. **v0.5 Operator context**: audit fields and fail-closed multi-tenancy driven by one operator context, ArchGuard fix hints in English
-6. **v0.6 Events end to end**: declared consumers, traces that follow events across contexts, and the `ddk-mall` reference application
-7. **v0.7 Fail where the mistake is made**: events published outside a transaction and locks taken inside one are rejected on the spot; job locks without Redis
-8. **v0.8 The query side**: read models refreshed from the write model and rebuildable, row-level data scope
-
-9. **v0.9 Reliability and the production path**: converging projections, safe idempotency, stable consumer identities, tenants in background work, event and projection operations, an [upgrade guide](https://domaindrivenkit.com/ddk/upgrade)
-10. **v0.10 Adoption and upgrades**: the `com.domaindrivenkit` groupId, a review of the public API and dependencies, build provenance on releases, signing for Maven Central, upgrade rehearsals
-11. **v0.11 Contracts before the freeze**: data and wire formats and the platform policy written down, fixtures of released data, an asserted upgrade and rollback rehearsal, a 1.0 freeze checklist draft
-12. **v0.12 Decisions before the freeze**: cancelled requests answered with 503, the DB starter stable and the Seata starter deprecated, sampled publication metrics, more native images, a 30-second start for every starter
-
-13. **v1.0 Freeze**: only what has been verified, with a support matrix and strict semantic versioning from now on; released on 2026-11-13
-
-14. **v1.1 Failures and tenants**: a way out for failing messages, tenant-aware keys, dashboards and alert rules, the tracer starter out of preview, reproducible builds; released on 2026-12-04
-
-15. **v1.2 Guardrails between contexts**: a rule that each table is mapped by one bounded context, and an evaluation task that decided against a rule of one aggregate per transaction; released on 2026-12-09
-16. **v1.3 Spring Boot 4.2**: built on Spring Boot 4.2, Spring AI 2.1 and Spring Modulith 2.2, with DDK's own retry limit for event publications kept; released on 2026-12-20 ([latest release](./ROADMAP.md#latest-release-13))
-
-Next: no release is planned yet. Items move from the [candidate pool](./ROADMAP.md#candidate-pool) when there is a concrete need.
-
-See [ROADMAP.md](./ROADMAP.md) for the full plan.
+[ROADMAP.md](./ROADMAP.md) has the plan for the next release, the candidate pool and the theme of every release; the [changelog](./CHANGELOG.md) lists what changed in each.
 
 ## Documentation
 

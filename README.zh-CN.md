@@ -152,28 +152,32 @@ curl -fsSL https://raw.githubusercontent.com/poppycoderr/domain-driven-kit/main/
 
 ## 模块
 
-DDK 由个人维护，目前处于 0.x 阶段：次版本可能包含破坏性变更，每一项都记录在 [CHANGELOG](./CHANGELOG.md) 里，需要做的事见[升级指南](https://domaindrivenkit.com/ddk/upgrade)。0.10.0 起的版本同时发布到 Maven 中央仓库和 GitHub Release，校验方法见[校验构件](#校验构件)。版本之间保持哪些兼容、1.0 冻结哪些内容，见 [COMPATIBILITY.zh-CN.md](./COMPATIBILITY.zh-CN.md)；哪些版本会得到修复、在什么环境下测试过、怎么回退，见 [SUPPORT.zh-CN.md](./SUPPORT.zh-CN.md)。
+DDK 由个人维护，1.0 起遵守语义化版本：破坏性变更只出现在主版本，每一项都记录在 [CHANGELOG](./CHANGELOG.md) 里。[COMPATIBILITY.zh-CN.md](./COMPATIBILITY.zh-CN.md) 写明版本之间保持哪些兼容，[SUPPORT.zh-CN.md](./SUPPORT.zh-CN.md) 写明哪些版本会得到修复、怎么回退，[路线图的支持状态](./ROADMAP.zh-CN.md#支持状态)写明每个模块经过哪些验证。
 
-| 模块 | 当前能力 | 状态 |
-|---|---|---|
-| `ddk-core` | 领域模型基类、`ApiResponse`、异常体系、分页对象、Mapper 注册表、仓储契约 | 可用 |
-| `ddk-test` | 聚合与业务规则断言，Redis、MySQL、RocketMQ 的 Testcontainers 预置 | 可用，DDK 自己的测试在用 |
-| `ddk-mybatis` | MyBatis-Plus 通用仓储、查询条件解析、分页适配、乐观锁、领域事件发布 | 可用，含 H2 集成测试 |
-| `ddk-web-starter` | Jackson、CORS、全局异常处理，引入 springdoc 时把错误约定写进接口文档，`ddk.web.*` 可配 | 可用 |
-| `ddk-mybatis-starter` | 分页、乐观锁、防全表更新删除、雪花 ID，由操作者上下文驱动的审计字段与多租户，`ddk.mybatis.*` 可配 | 可用，含 H2 集成测试 |
-| `ddk-event-starter` | 领域事件的 Spring 发布实现 | 可用 |
-| `ddk-mcp-starter` | 把应用用例暴露为 MCP 工具：参数校验、错误码、审计日志，默认 streamable HTTP | 可用，含 MCP 客户端端到端测试 |
-| `ddk-concurrency-starter` | 基于 Redisson 的 `@AggregateLock`、`@Idempotent`、`@RateLimit`：同一聚合同时只有一个操作，同一请求只执行一次，按用户或租户限流 | 可用，含 Redis 集成测试 |
-| `ddk-job-starter` | 基于 ShedLock 的定时任务：多实例下同一时刻只在一个实例上执行，锁放在 Redis | 可用，含 Redis 集成测试 |
-| `ddk-projection-starter` | 从写模型刷新的读模型：事务里标记、提交后刷新、失败重试、可重建 | 可用，在 H2、MySQL、PostgreSQL 上测试 |
-| `ddk-redis-starter` | 带类型白名单的 JSON `RedisTemplate` | 可用 |
-| `ddk-cache-starter` | Caffeine（L1）+ Redis（L2）两级缓存，跨实例失效广播，Redis 故障降级 | 可用，含 Redis 集成测试 |
-| `ddk-archguard-starter` | DDD 分层与领域层纯度的 ArchUnit 规则 | 可用 |
-| `ddk-dependencies` | BOM，下游 import 后无需再写版本号 | 可用 |
-| `ddk-db-starter` | 按名字注册多数据源，连接池参数可配，主数据源启动期校验 | 可用，在 PostgreSQL 和 MySQL 上测试 |
-| `ddk-tracer-starter` | 链路追踪，traceId 写入响应头 | 可用 |
-| `ddk-archetypes` | 三层 / 四层 Maven archetype，生成即带架构守卫测试 | 可用，含生成项目的集成测试 |
-| `ddk-examples` | `ddk-example-user`：可运行的四层用户注册示例。[`ddk-mall`](./ddk-examples/ddk-mall)：订单、库存、支付三个上下文通过集成事件协作的参考应用，把各个 starter 放在一起用 | 可用 |
+<p align="center">
+    <img src="./assets/diagrams/ddk-module-map.svg" alt="DDK module map" />
+</p>
+
+| 模块 | 当前能力 |
+|---|---|
+| `ddk-core` | 领域模型基类、`ApiResponse`、异常体系、分页对象、Mapper 注册表、仓储契约 |
+| `ddk-test` | 聚合与业务规则断言，Redis、MySQL、RocketMQ 的 Testcontainers 预置 |
+| `ddk-mybatis` | MyBatis-Plus 通用仓储、查询条件解析、分页适配、乐观锁、领域事件发布 |
+| `ddk-web-starter` | Jackson、CORS、全局异常处理，引入 springdoc 时把错误约定写进接口文档，`ddk.web.*` 可配 |
+| `ddk-mybatis-starter` | 分页、乐观锁、防全表更新删除、雪花 ID，由操作者上下文驱动的审计字段与多租户，`ddk.mybatis.*` 可配 |
+| `ddk-event-starter` | 提交后发布领域事件，事务性发件箱，RocketMQ 收发，幂等消费，定时维护 |
+| `ddk-mcp-starter` | 预览。把应用用例暴露为 MCP 工具：参数校验、错误码、审计日志，默认 streamable HTTP |
+| `ddk-concurrency-starter` | 基于 Redisson 的 `@AggregateLock`、`@Idempotent`、`@RateLimit`：同一聚合同时只有一个操作，同一请求只执行一次，按用户或租户限流 |
+| `ddk-job-starter` | 基于 ShedLock 的定时任务：多实例下同一时刻只在一个实例上执行，锁放在 Redis |
+| `ddk-projection-starter` | 从写模型刷新的读模型：事务里标记、提交后刷新、失败重试、可重建 |
+| `ddk-redis-starter` | 带类型白名单的 JSON `RedisTemplate` |
+| `ddk-cache-starter` | Caffeine（L1）+ Redis（L2）两级缓存，跨实例失效广播，Redis 故障降级 |
+| `ddk-archguard-starter` | DDD 分层与领域层纯度的 ArchUnit 规则 |
+| `ddk-dependencies` | BOM，下游 import 后无需再写版本号 |
+| `ddk-db-starter` | 按名字注册多数据源，连接池参数可配，主数据源启动期校验 |
+| `ddk-tracer-starter` | 链路追踪，traceId 写入响应头 |
+| `ddk-archetypes` | 三层 / 四层 Maven archetype，生成即带架构守卫测试 |
+| `ddk-examples` | `ddk-example-user`：可运行的四层用户注册示例。[`ddk-mall`](./ddk-examples/ddk-mall)：订单、库存、支付三个上下文通过集成事件协作的参考应用，把大部分 starter 放在一起用 |
 
 ## 领域模型
 
@@ -228,80 +232,13 @@ class ArchitectureTest {
 
 违反时构建直接失败。完整示例见 [`ddk-examples/ddk-example-user`](./ddk-examples/ddk-example-user)。
 
-## 模块结构
-
-<p align="center">
-    <img src="./assets/diagrams/ddk-module-map.svg" alt="DDK module map" />
-</p>
-
-```text
-domain-driven-kit
-├── ddk-dependencies      BOM，下游 import 后无需再写各模块版本号
-├── ddk-core              核心抽象：领域模型、异常、响应、分页、映射、仓储契约
-├── ddk-test              领域断言与 Testcontainers 预置
-├── ddk-mybatis           MyBatis-Plus 仓储实现与查询适配
-├── ddk-starters          Spring Boot starter 集合
-│   ├── ddk-web-starter
-│   ├── ddk-mybatis-starter
-│   ├── ddk-redis-starter
-│   ├── ddk-cache-starter
-│   ├── ddk-db-starter
-│   ├── ddk-tracer-starter
-│   ├── ddk-event-starter
-│   ├── ddk-mcp-starter
-│   ├── ddk-concurrency-starter
-│   ├── ddk-job-starter
-│   ├── ddk-projection-starter
-│   └── ddk-archguard-starter
-├── ddk-archetypes        三层 / 四层项目骨架
-└── ddk-examples          示例工程
-```
-
-`ddk-core` 的包结构：
-
-```text
-com.ddk.core
-├── domain        领域模型基类，零框架依赖
-├── repository    GenericRepository 契约
-├── page          PageQuery / PageResponse / Sort
-├── mapper        MapperProvider 与 @EnhancedMapper
-├── response      ApiResponse
-└── exception     ErrorCode 与异常体系
-```
-
 ## 开发计划
 
 <p align="center">
     <img src="./assets/diagrams/ddk-roadmap.svg" alt="DDK roadmap" />
 </p>
 
-已经发布：
-
-1. **v0.1 现代基线**：Spring Boot 4.1 / Jackson 3，首个 GitHub Release
-2. **v0.2 AI 协作**：生成项目自带 `AGENTS.md` 与 Skills，ArchGuard 输出代理可读的违规报告，基于 Spring AI 的 MCP starter
-3. **v0.3 可靠领域事件**：事务性 Outbox、Kafka / RocketMQ 投递、事件契约、幂等消费
-4. **v0.4 中间件集成**：聚合锁、防重复提交与限流、定时任务、Flyway、接口文档里的错误约定、`ddk-test`
-
-5. **v0.5 操作者上下文**：由同一个操作者上下文驱动的审计字段与多租户（取不到租户即拒绝执行），ArchGuard 英文修复建议
-6. **v0.6 事件的两端**：声明式消费、跨上下文随事件传递的链路、参考应用 `ddk-mall`
-7. **v0.7 在出错的地方报错**：事务之外发布的事件、事务里面加的锁当场拒绝；定时任务的锁不再依赖 Redis
-8. **v0.8 查询侧**：从写模型刷新、可重建的读模型，行级数据权限
-
-9. **v0.9 可靠性与生产路径**：投影收敛、安全的防重复提交、稳定的消费方身份、后台工作的租户、事件与投影的运维、[升级指南](https://domaindrivenkit.com/ddk/upgrade)
-10. **v0.10 可采用与可升级**：groupId 改为 `com.domaindrivenkit`、公开 API 与依赖审查、发布产物的构建来源证明、Maven 中央仓库的签名准备、升级演练
-11. **v0.11 冻结前的契约**：写明数据与传输格式和平台政策、已发布数据的 fixture、带断言的升级与回退演练、1.0 冻结清单草案
-12. **v0.12 冻结前的决定**：被取消的请求返回 503、DB starter 转为稳定而 Seata starter 弃用、事件指标后台采样、更多模块的原生镜像、每个 starter 的 30 秒上手
-
-13. **v1.0 冻结**：只冻结经过验证的部分，配一张支持矩阵，此后严格遵守语义化版本；2026-11-13 发布
-
-14. **v1.1 失败之后与租户贯通**：失败消息的出口、带租户的 key、看板和告警规则、tracer starter 转正、可复现构建；2026-12-04 发布
-
-15. **v1.2 上下文之间的护栏**：每张表只由一个限界上下文映射的规则，以及一个评测任务，它让 1.2 放弃了「一个事务只改一个聚合」的规则；2026-12-09 发布
-16. **v1.3 Spring Boot 4.2**：基于 Spring Boot 4.2、Spring AI 2.1 和 Spring Modulith 2.2 构建，事件发布的重投上限仍用 DDK 自己的实现；2026-12-20 发布（[最新版本](./ROADMAP.zh-CN.md#最新版本13)）
-
-接下来：还没有规划下一个版本。有了具体需要，才把[候选池](./ROADMAP.zh-CN.md#候选池)里的一项放进来。
-
-完整路线图见 [ROADMAP.zh-CN.md](./ROADMAP.zh-CN.md)。
+[ROADMAP.zh-CN.md](./ROADMAP.zh-CN.md) 写明下一个版本的计划、候选池和每个版本的主题；每个版本的变更见 [CHANGELOG](./CHANGELOG.md)。
 
 ## 文档
 
