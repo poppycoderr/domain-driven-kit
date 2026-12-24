@@ -1,4 +1,4 @@
-package com.ddk.event.starter.internal;
+package com.ddk.event.starter.internal.publish;
 
 import com.ddk.core.domain.IntegrationEvent;
 import com.ddk.event.starter.config.DdkEventProperties.OutsideTransaction;

@@ -1,4 +1,4 @@
-package com.ddk.event.starter.internal;
+package com.ddk.event.starter.internal.publish;
 
 import com.ddk.core.domain.DomainEvent;
 import com.ddk.core.domain.DomainEventPublisher;

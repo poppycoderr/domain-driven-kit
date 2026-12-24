@@ -1,12 +1,12 @@
 package com.ddk.event.starter.config;
 
 import com.ddk.core.domain.IntegrationEvent;
-import com.ddk.event.starter.internal.TransactionalPublicationGuard;
+import com.ddk.event.starter.internal.publish.TransactionalPublicationGuard;
 import com.ddk.event.starter.consumer.IntegrationEventConsumer;
 import com.ddk.event.starter.consumer.IntegrationEventDispatcher;
 import com.ddk.event.starter.consumer.ReceivedEvent;
-import com.ddk.event.starter.internal.LocalEventDelivery;
-import com.ddk.event.starter.internal.RocketMqEventConsumers;
+import com.ddk.event.starter.internal.local.LocalEventDelivery;
+import com.ddk.event.starter.internal.rocketmq.RocketMqEventConsumers;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;

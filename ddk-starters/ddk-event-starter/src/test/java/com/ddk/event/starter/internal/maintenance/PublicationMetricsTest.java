@@ -1,4 +1,4 @@
-package com.ddk.event.starter.internal;
+package com.ddk.event.starter.internal.maintenance;
 
 import com.ddk.event.starter.config.DdkEventProperties;
 import io.micrometer.core.instrument.MeterRegistry;

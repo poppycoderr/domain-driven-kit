@@ -1,4 +1,4 @@
-package com.ddk.event.starter.internal;
+package com.ddk.event.starter.internal.rocketmq;
 
 import org.apache.rocketmq.common.message.Message;
 
