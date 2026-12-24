@@ -15,7 +15,7 @@ DDK follows [Semantic Versioning](https://semver.org/) with the usual 0.x caveat
 
 ## [1.3.2] - 2027-01-01
 
-A bug fix release for the event, projection and concurrency starters. The defects show up when several services share a database account, when Redis does not answer while a lock is released, when `resubmit-max-attempts` is set, and when an `Error` stops a background schedule. Applications that use the projection starter with a shared MySQL or PostgreSQL account should upgrade first: a missing pending table rolls back the business transaction. Nothing needs to change in the application. The public API, table schemas, message formats and Redis data are the same, so 1.3.0, 1.3.1 and 1.3.2 instances can run side by side.
+A bug fix release for the event, projection and concurrency starters. The defects show up when several services share a database account, when Redis does not answer while a lock is released, when `resubmit-max-attempts` is set, and when an `Error` stops a background schedule. Applications that use the projection starter with a shared MySQL or PostgreSQL account should upgrade first: a missing pending table rolls back the business transaction. 1.3.1 is on GitHub only and was never published to Maven Central, so 1.3.2 is the first release there with the fixes of 1.3.1 below; upgrade from 1.3.0 directly. Nothing needs to change in the application. The public API, table schemas, message formats and Redis data are the same, so 1.3.0, 1.3.1 and 1.3.2 instances can run side by side.
 
 ### Fixed
 
