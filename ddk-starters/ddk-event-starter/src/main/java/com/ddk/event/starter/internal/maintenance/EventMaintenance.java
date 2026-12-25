@@ -9,13 +9,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.modulith.events.CompletedEventPublications;
 import org.springframework.modulith.events.FailedEventPublications;
-import org.springframework.modulith.events.ResubmissionOptions;
 
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
-import java.util.UUID;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
 /**
@@ -33,7 +28,7 @@ public class EventMaintenance implements SmartLifecycle {
 
     private static final Logger log = LoggerFactory.getLogger(EventMaintenance.class);
 
-    private final @Nullable FailedEventPublications failed;
+    private final @Nullable FailedPublicationResubmission resubmission;
 
     private final @Nullable CompletedEventPublications completed;
 
@@ -47,11 +42,6 @@ public class EventMaintenance implements SmartLifecycle {
      * 没有配置陈旧时长的发布状态，见 {@link #start}。
      */
     private final List<String> unwatched;
-
-    /**
-     * 上一轮跳过的发布数量，只有持有维护锁的线程读写；不准确只会多读一次，不影响结果。
-     */
-    private volatile int exhausted;
 
     private final BackgroundTask task = new BackgroundTask("ddk-event-maintenance", this::runOnce,
             e -> log.error("Event maintenance round failed, will try again in the next round", e));
@@ -67,7 +57,7 @@ public class EventMaintenance implements SmartLifecycle {
     public EventMaintenance(@Nullable FailedEventPublications failed, @Nullable CompletedEventPublications completed,
             @Nullable IdempotentConsumer inbox, DdkEventProperties.Maintenance settings, MaintenanceLock lock, List<String> unwatched) {
         settings.validate();
-        this.failed = failed;
+        this.resubmission = failed != null && settings.isResubmitFailed() ? new FailedPublicationResubmission(failed, settings) : null;
         this.completed = completed;
         this.inbox = inbox;
         this.settings = settings;
@@ -83,8 +73,8 @@ public class EventMaintenance implements SmartLifecycle {
     }
 
     private void maintain() {
-        if (settings.isResubmitFailed() && failed != null) {
-            step("resubmit failed publications", () -> resubmit(failed));
+        if (resubmission != null) {
+            step("resubmit failed publications", () -> reportBacklog(resubmission.run()));
         }
         if (settings.getDeleteCompletedAfter().isPositive() && completed != null) {
             step("delete completed publications", () -> completed.deletePublicationsOlderThan(settings.getDeleteCompletedAfter()));
@@ -97,45 +87,6 @@ public class EventMaintenance implements SmartLifecycle {
                 }
             });
         }
-    }
-
-    /**
-     * 重投至多一批失败的发布，跳过已经到重投上限的。
-     * <p>
-     * Modulith 先按发布时间取出最早的 {@code batchSize} 条失败记录，再应用过滤条件。到上限的记录保持 FAILED，又总是最早的，
-     * 攒够一批之后就会占满每一次读取，后面的发布再也轮不到。所以这里数出跳过了多少条，读满了却没凑够一批时，
-     * 至少翻倍地多读，再来一次；跳过的数量留到下一轮，下一轮一次就能读够。
-     */
-    private void resubmit(FailedEventPublications publications) {
-        ResubmissionOptions options = ResubmissionOptions.defaults().withMinAge(settings.getResubmitMinAge());
-        int batchSize = settings.getResubmitBatchSize();
-        int maxAttempts = settings.getResubmitMaxAttempts();
-        Set<UUID> resubmitted = new HashSet<>();
-        if (maxAttempts <= 0) {
-            publications.resubmit(options.withBatchSize(batchSize).withFilter(publication -> resubmitted.add(publication.getIdentifier())));
-            reportBacklog(resubmitted.size());
-            return;
-        }
-        long wanted = (long) batchSize + exhausted;
-        int window;
-        int read;
-        do {
-            window = (int) Math.min(Integer.MAX_VALUE, wanted);
-            AtomicInteger seen = new AtomicInteger();
-            AtomicInteger skipped = new AtomicInteger();
-            publications.resubmit(options.withBatchSize(window).withFilter(publication -> {
-                seen.incrementAndGet();
-                if (publication.getCompletionAttempts() >= maxAttempts || resubmitted.contains(publication.getIdentifier())) {
-                    skipped.incrementAndGet();
-                    return false;
-                }
-                return resubmitted.size() < batchSize && resubmitted.add(publication.getIdentifier());
-            }));
-            read = seen.get();
-            exhausted = skipped.get();
-            wanted = Math.max(2L * window, (long) batchSize + exhausted);
-        } while (read == window && resubmitted.size() < batchSize);
-        reportBacklog(resubmitted.size());
     }
 
     private void reportBacklog(int resubmitted) {
@@ -160,7 +111,7 @@ public class EventMaintenance implements SmartLifecycle {
                     + "resubmitted by several instances at once, and consumers see duplicates. Add ddk-job-starter or a LockProvider bean, "
                     + "or enable maintenance on one instance only");
         }
-        if (failed != null && settings.isResubmitFailed() && !unwatched.isEmpty()) {
+        if (resubmission != null && !unwatched.isEmpty()) {
             log.warn("ddk.event.maintenance resubmits publications that are FAILED. Those that were being delivered when an instance was killed "
                     + "stay in another state and are never delivered, because Spring Modulith does not check these states for stale publications: {}. "
                     + "Set {}, for example to 5m; it must be longer than a delivery takes, including the wait for a free thread",
