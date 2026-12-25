@@ -15,11 +15,14 @@ DDK follows [Semantic Versioning](https://semver.org/) with the usual 0.x caveat
 
 ### Changed
 
+- Startup warns about three settings that go wrong without a trace: `ddk.event.maintenance` without Spring Modulith's staleness check, which leaves the events of a killed instance undelivered; `@SchedulerLock` jobs without a minimum lock time, which can run the same round on two instances; and a RocketMQ topic that does not exist when its consumer starts, which delays the first messages by 30 seconds. Each warning names the setting to change. No default changes.
+- A round of event maintenance that fills its batch says so and names `resubmit-batch-size`, which limits how fast a backlog is worked off.
 - springdoc 3.3.0 (from 3.2.1). In Kotlin applications, a property with a default value is now optional in request schemas, and a schema used for both requests and responses gets a copy with the `Request` suffix; `springdoc.model-converters.kotlin-request-schema-customizer.enabled=false` keeps the old documents. Java applications see only fixes.
 - Redisson stays on 4.8 in 1.x, because 4.9 moved a public type to another package. The concurrency starter's README describes a watchdog defect that 4.9 fixes, how a lease time avoids it, and how an application can use 4.9.
 
 ### Fixed
 
+- A cache eviction that cannot reach Redis is made up for. The old value used to stay in Redis after the outage and be served by every instance until its TTL, 30 minutes by default. The instance now stops reading that key from Redis and repeats the eviction until it succeeds.
 - `scripts/ddk.sh` no longer fails while the newest release is tagged but not yet on Maven Central; it installs the release before it and says so.
 - `@AggregateLock` and `AggregateLocks` no longer leave a lock in Redis when the thread is interrupted, for example because its request was cancelled. An interrupt while the lock was being acquired, or an interrupt flag still set when the operation ended, left the lock held without a lease time until the application stopped, and other operations on that aggregate failed with `AGGREGATE_BUSY`. Affected: every release up to 1.3.0; a lease time avoids it there. An interrupt while acquiring now always throws `CancellationException`, as documented; it could be a `RedisException`.
 - `@Idempotent` removes the registration of a failed request when its thread was interrupted. The client's retry was rejected as a duplicate until the TTL.
