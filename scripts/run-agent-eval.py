@@ -61,12 +61,14 @@ def overlay(source, target):
 
 
 def apply_seed(task, project):
-    """A seed task's reference is the starting point, applied recursively so that seeds can build on each other."""
+    """What the agent starts from: a seed task's reference, applied recursively so that seeds can build on each other, then the task's own start/."""
     seed = task.get("seed")
     if seed:
         seed_task = load_task(seed)
         apply_seed(seed_task, project)
         overlay(seed_task["dir"] / "reference", project)
+    if (task["dir"] / "start").is_dir():
+        overlay(task["dir"] / "start", project)
 
 
 def run(command, cwd, log, timeout=None, stdin=None, shell=False):
