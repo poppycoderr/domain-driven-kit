@@ -18,7 +18,7 @@ CI (`.github/workflows/build.yml`) runs the same checks as separate steps, so a 
 `mvn verify` fails on any of these, and none of them may be weakened to get a green build:
 
 - Spotless: unused imports, trailing whitespace, tabs, missing final newline
-- JaCoCo: at least 70% line and 50% branch coverage per module
+- JaCoCo: at least 75% line and 60% branch coverage per module
 - NullAway: main code is `@NullMarked`; mark anything that may be `null` with JSpecify `@Nullable`. NullAway only runs on modules that recompile, so run `mvn clean compile` when checking nullness findings
 - ArchUnit: `DomainPackagePurityTest` in `ddk-core`, and the architecture tests in the example and generated projects
 - API compatibility (CI, `-Papi-check`): japicmp compares every module with the release named in `api.baseline.version`. A binary or source incompatible change to a public or protected member outside `*.internal` fails the build. An intended break goes into the `excludes` of the `api-check` profile in the root pom and under **Breaking** in `CHANGELOG.md`. A change to a part that COMPATIBILITY.md lists as experimental in 1.0 (the MCP and tracer starters, the projection SPI) may go into a minor release: exclude it the same way and list it under **Changed**, marked as a preview change. After a release, set `api.baseline.version` to it and empty the list
@@ -36,12 +36,12 @@ Integration tests for the cache starter use Testcontainers and need a running Do
 | `ddk-archetypes/*` | Three- and four-layer project templates (Velocity; Markdown headings use `$h2`) |
 | `ddk-examples/*` | Runnable reference applications |
 | `evals/` | Coding-agent evaluation set: tasks on generated projects with hidden grader tests and reference solutions; see `evals/README.md` |
-| `monitoring/` | Grafana dashboard and Prometheus alert rules for the starters' metrics; `promtool` tests run in CI |
+| `monitoring/` | Grafana dashboard and Prometheus alert rules for the starters' metrics; `promtool` tests and a check of the dashboard in a real Grafana run in CI |
 | `COMPATIBILITY.md` | What stays compatible between releases and what 1.0 freezes |
 | `SECURITY.md` | Reporting vulnerabilities privately |
 | `SUPPORT.md` | Maintenance, versions that get fixes, tested platforms, rolling back |
 | `RELEASING.md` | How a release is tagged, signed and published to Maven Central (maintainer only) |
-| `scripts/` | `ddk.sh` installer and its test (`test-ddk.sh`), the API baseline installer, the BOM and test report checks, the release version setter, the documentation version setter and check, the Maven Central quota check and the release checksum check, the native image smoke test, the agent evaluation runner, and the diagram translation script |
+| `scripts/` | `ddk.sh` installer and its test (`test-ddk.sh`), the API baseline installer, the BOM and test report checks, the release version setter, the documentation version setter and check, the Maven Central quota check and the release checksum check, the native image smoke test, the Grafana dashboard check, the agent evaluation runner, and the diagram translation script |
 
 ## Conventions
 
