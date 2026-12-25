@@ -7,9 +7,12 @@ import com.ddk.concurrency.starter.RateLimit;
 import com.ddk.concurrency.starter.internal.ConcurrencyAdvisingPostProcessor;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.redisson.api.RedissonClient;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -18,6 +21,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 
 @DisplayName("并发控制 starter 自动装配")
+@ExtendWith(OutputCaptureExtension.class)
 class DdkConcurrencyAutoConfigurationTest {
 
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
@@ -58,6 +62,15 @@ class DdkConcurrencyAutoConfigurationTest {
         runner.withUserConfiguration(ApplicationClient.class)
                 .withPropertyValues("ddk.concurrency.key-prefix=shop:")
                 .run(context -> assertThat(context.getBean(AggregateLocks.class).lockName("order", 42L)).isEqualTo("shop:lock:order:42"));
+    }
+
+    @Test
+    @DisplayName("开了多租户而没有决定 key 是否带租户时，启动警告；明确设置之后不再警告")
+    void warnsWhenTenantsShareKeys(CapturedOutput output) {
+        ApplicationContextRunner tenants = runner.withUserConfiguration(ApplicationClient.class).withPropertyValues("ddk.mybatis.tenant.enabled=true");
+        tenants.withPropertyValues("ddk.concurrency.tenant-scoped=true").run(context -> assertThat(output).doesNotContain("shared by all tenants"));
+        tenants.withPropertyValues("ddk.concurrency.tenant-scoped=false").run(context -> assertThat(output).doesNotContain("shared by all tenants"));
+        tenants.run(context -> assertThat(output).contains("shared by all tenants").contains("ddk.concurrency.tenant-scoped=true"));
     }
 
     @Test

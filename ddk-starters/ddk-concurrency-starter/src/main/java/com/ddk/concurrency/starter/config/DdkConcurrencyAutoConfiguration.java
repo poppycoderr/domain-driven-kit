@@ -6,6 +6,8 @@ import com.ddk.concurrency.starter.internal.ConcurrencyInterceptor;
 import com.ddk.concurrency.starter.internal.RateLimiters;
 import com.ddk.concurrency.starter.internal.RequestRegistry;
 import org.redisson.api.RedissonClient;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
@@ -37,6 +39,8 @@ import java.time.Duration;
 @EnableConfigurationProperties(DdkConcurrencyProperties.class)
 public class DdkConcurrencyAutoConfiguration {
 
+    private static final Logger log = LoggerFactory.getLogger(DdkConcurrencyAutoConfiguration.class);
+
     /**
      * 后置处理器很早就被实例化，所以声明为 static，并且只依赖 {@link Environment}，不连带初始化配置属性类和 Redis 客户端。
      */
@@ -63,7 +67,12 @@ public class DdkConcurrencyAutoConfiguration {
         }
 
         @Bean
-        RequestRegistry ddkRequestRegistry(RedissonClient redisson, DdkConcurrencyProperties properties) {
+        RequestRegistry ddkRequestRegistry(RedissonClient redisson, DdkConcurrencyProperties properties, Environment environment) {
+            if (environment.getProperty("ddk.mybatis.tenant.enabled", Boolean.class, false)
+                    && environment.getProperty(DdkConcurrencyProperties.PREFIX + ".tenant-scoped") == null) {
+                log.warn("Multi-tenancy is on, but the keys of @Idempotent and @RateLimit are shared by all tenants: a request is rejected as a "
+                        + "duplicate when another tenant used the same key. Set ddk.concurrency.tenant-scoped=true, or false if keys are unique across tenants");
+            }
             return new RequestRegistry(redisson, properties.getKeyPrefix());
         }
 

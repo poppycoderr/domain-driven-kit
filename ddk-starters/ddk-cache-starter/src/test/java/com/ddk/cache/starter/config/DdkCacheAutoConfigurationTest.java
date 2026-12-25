@@ -76,6 +76,17 @@ class DdkCacheAutoConfigurationTest {
     }
 
     @Test
+    @DisplayName("开了多租户而没有决定缓存是否按租户区分时，启动警告；明确设置之后不再警告。开了数据权限时说明缓存不受它控制")
+    void warnsWhenTenantsShareEntries(CapturedOutput output) {
+        runner.withPropertyValues("ddk.mybatis.tenant.enabled=true", "ddk.cache.tenant-scoped=true").run(context -> assertThat(context).hasNotFailed());
+        runner.withPropertyValues("ddk.mybatis.tenant.enabled=true", "ddk.cache.tenant-scoped=false").run(context -> assertThat(context).hasNotFailed());
+        runner.run(context -> assertThat(output).doesNotContain("shared by all tenants").doesNotContain("Data scope is on"));
+        runner.withPropertyValues("ddk.mybatis.tenant.enabled=true").run(context ->
+                assertThat(output).contains("shared by all tenants").contains("ddk.cache.tenant-scoped=true"));
+        runner.withPropertyValues("ddk.mybatis.data-scope.enabled=true").run(context -> assertThat(output).contains("Data scope is on"));
+    }
+
+    @Test
     @DisplayName("按租户区分缓存默认关闭；打开后按名字的设置优先")
     void tenantScopeIsOffByDefaultAndCanBeSetPerCache() {
         runner.run(context -> assertThat(((TwoLevelCache) context.getBean(DdkCacheManager.class).getCache("users")).isTenantScoped()).isFalse());
