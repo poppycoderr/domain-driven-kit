@@ -18,7 +18,7 @@ mvn verify               # the local gate
 mvn spotless:apply       # fix formatting findings
 ```
 
-`mvn verify` fails on formatting, coverage below 70% lines / 50% branches per module, nullness findings (NullAway), architecture rules (ArchUnit) and failing tests. None of these may be weakened to get a green build. When a nullness finding looks wrong, run `mvn clean compile`: NullAway only checks modules that recompile.
+`mvn verify` fails on formatting, coverage below 75% lines / 60% branches per module, nullness findings (NullAway), architecture rules (ArchUnit) and failing tests. None of these may be weakened to get a green build. When a nullness finding looks wrong, run `mvn clean compile`: NullAway only checks modules that recompile.
 
 The full set of CI checks, including the generated projects and the API compatibility check, is listed in [AGENTS.md](./AGENTS.md#build-and-verify).
 

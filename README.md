@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-    <b>English</b> · <a href="./README.zh-CN.md">简体中文</a> · <a href="https://domaindrivenkit.com/ddk/">Documentation</a> · <a href="./ROADMAP.md">Roadmap</a>
+    <b>English</b> · <a href="./README.zh-CN.md">简体中文</a> · <a href="https://domaindrivenkit.com/ddk/">Documentation (Chinese)</a> · <a href="./ROADMAP.md">Roadmap</a>
 </p>
 
 ---
@@ -260,7 +260,7 @@ The most useful contributions right now are:
 - DDD layering examples and documentation
 - Clearer trade-off analysis for existing design decisions
 
-Run `mvn verify` before opening a PR: it checks formatting with Spotless (fix with `mvn spotless:apply`) and requires at least 70% line and 50% branch coverage per module. Main code is `@NullMarked`: mark anything that may be `null` with `@Nullable`, or NullAway fails the compile.
+Run `mvn verify` before opening a PR: it checks formatting with Spotless (fix with `mvn spotless:apply`) and requires at least 75% line and 60% branch coverage per module. Main code is `@NullMarked`: mark anything that may be `null` with `@Nullable`, or NullAway fails the compile.
 
 ## Built With
 

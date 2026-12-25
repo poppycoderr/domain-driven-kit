@@ -61,8 +61,8 @@
         <!-- Build Tooling -->
         <jacoco.version>0.8.16</jacoco.version>
         <spotless.version>3.12.0</spotless.version>
-        <jacoco.line.minimum>0.70</jacoco.line.minimum>
-        <jacoco.branch.minimum>0.50</jacoco.branch.minimum>
+        <jacoco.line.minimum>0.75</jacoco.line.minimum>
+        <jacoco.branch.minimum>0.60</jacoco.branch.minimum>
         <archunit.version>1.5.1</archunit.version>
         <errorprone.version>2.54.0</errorprone.version>
         <nullaway.version>0.14.4</nullaway.version>
