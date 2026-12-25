@@ -9,9 +9,13 @@ import com.ddk.redis.starter.config.DdkRedisAutoConfiguration;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.cache.autoconfigure.CacheAutoConfiguration;
+import org.springframework.boot.data.redis.autoconfigure.DataRedisAutoConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.core.ResolvableType;
 import org.springframework.data.redis.serializer.RedisSerializer;
 import org.springframework.data.redis.serializer.GenericJacksonJsonRedisSerializer;
@@ -30,6 +34,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
+@ExtendWith(OutputCaptureExtension.class)
 class DdkCacheAutoConfigurationTest {
 
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
@@ -53,6 +58,20 @@ class DdkCacheAutoConfigurationTest {
             service.find("1");
             assertThat(service.calls()).isEqualTo(1);
             assertThat(((TwoLevelCache) manager.getCache("users")).hasLocal()).isTrue();
+        });
+    }
+
+    @Test
+    @DisplayName("没有设置 Redis 命令超时的时候，启动日志提醒停机时每次读写要等 60 秒；设置之后不再提醒")
+    void warnsAboutTheDefaultCommandTimeout(CapturedOutput output) {
+        ApplicationContextRunner lettuce = runner.withConfiguration(AutoConfigurations.of(DataRedisAutoConfiguration.class, DdkRedisAutoConfiguration.class));
+        lettuce.withPropertyValues("spring.data.redis.timeout=1s").run(context -> {
+            assertThat(context.getBean(DdkCacheManager.class).isRemoteAvailable()).isTrue();
+            assertThat(output).doesNotContain("Redis commands time out");
+        });
+        lettuce.run(context -> {
+            assertThat(context).hasNotFailed();
+            assertThat(output).contains("Redis commands time out after 60 s").contains("spring.data.redis.timeout");
         });
     }
 

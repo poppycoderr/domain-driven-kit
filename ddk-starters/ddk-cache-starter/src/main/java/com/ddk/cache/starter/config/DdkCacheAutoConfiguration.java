@@ -6,6 +6,7 @@ import com.ddk.cache.starter.internal.EvictionRetry;
 import com.ddk.cache.starter.internal.JitteredTtlFunction;
 import com.ddk.cache.starter.internal.MicrometerCacheMetrics;
 import com.ddk.cache.starter.internal.RedisCacheInvalidationPublisher;
+import com.ddk.cache.starter.internal.SlowRedisTimeout;
 import com.ddk.cache.starter.invalidation.CacheInvalidationPublisher;
 import com.ddk.cache.starter.metrics.CacheMetrics;
 import com.ddk.cache.starter.support.DdkCacheManager;
@@ -94,6 +95,7 @@ public class DdkCacheAutoConfiguration {
         if (factory == null) {
             log.warn("No RedisConnectionFactory found, DDK cache runs with the local level only");
         } else {
+            SlowRedisTimeout.warnIfTooLong(factory);
             remote = redisCacheFactory(factory, properties, valueSerializer(valueSerializer, beanFactory));
         }
         return new DdkCacheManager(properties, remote,
