@@ -2,20 +2,15 @@ package com.ddk.cache.starter.support;
 
 import com.ddk.cache.starter.internal.FailedEvictions;
 import com.ddk.cache.starter.invalidation.CacheInvalidationPublisher;
-import com.ddk.cache.starter.metrics.CacheMetrics.AccessResult;
 import com.ddk.cache.starter.metrics.CacheMetrics;
-import com.github.benmanes.caffeine.cache.Caffeine;
-import com.github.benmanes.caffeine.cache.Expiry;
-import lombok.extern.slf4j.Slf4j;
+import com.ddk.cache.starter.metrics.CacheMetrics.AccessResult;
 import org.jspecify.annotations.Nullable;
 import org.springframework.cache.Cache;
 import org.springframework.cache.support.AbstractValueAdaptingCache;
-import org.springframework.cache.support.NullValue;
 import org.springframework.core.convert.ConversionService;
 
 import java.time.Duration;
 import java.util.concurrent.Callable;
-import java.util.concurrent.locks.ReentrantLock;
 
 /**
  * 两级缓存：L1 是进程内的 Caffeine，L2 是共享的 Redis。
@@ -47,28 +42,24 @@ import java.util.concurrent.locks.ReentrantLock;
  *
  * @author Elijah Du
  */
-@Slf4j
 public class TwoLevelCache extends AbstractValueAdaptingCache {
 
-    private final CacheSettings settings;
+    private final String name;
 
-    private final com.github.benmanes.caffeine.cache.@Nullable Cache<String, Object> local;
+    private final LocalLevel local;
 
-    @Nullable
-    private final Cache remote;
+    private final RemoteLevel remote;
 
     private final ConversionService conversionService;
-    private final CacheInvalidationPublisher publisher;
+
     private final CacheMetrics metrics;
 
     private final boolean tenantScoped;
 
-    private final FailedEvictions failedEvictions = new FailedEvictions();
-
     /**
-     * 没有 L1 时用于 {@code @Cacheable(sync = true)} 的进程内互斥，与 Spring 的 RedisCache 行为一致。
+     * 让其他实例清掉各自的 L1。没有启用 L1 时不广播，没有人需要清。
      */
-    private final ReentrantLock loadLock = new ReentrantLock();
+    private final FailedEvictions.Target otherInstances;
 
     public TwoLevelCache(CacheSettings settings,
                          boolean allowNullValues,
@@ -92,19 +83,19 @@ public class TwoLevelCache extends AbstractValueAdaptingCache {
                          CacheMetrics metrics,
                          boolean tenantScoped) {
         super(allowNullValues);
-        this.settings = settings;
+        this.name = settings.name();
         this.tenantScoped = tenantScoped;
-        this.remote = remote;
         this.conversionService = conversionService;
-        this.publisher = publisher;
         this.metrics = metrics;
+        this.remote = new RemoteLevel(name, remote, allowNullValues, metrics);
         // 没有 L2 时强制启用 L1，否则缓存什么也不做
-        this.local = settings.localEnabled() || remote == null ? buildLocal(settings, nullValueTtl) : null;
+        this.local = settings.localEnabled() || remote == null ? new LocalLevel.InMemory(settings, nullValueTtl) : new LocalLevel.Disabled();
+        this.otherInstances = new Broadcast(publisher);
     }
 
     @Override
     public String getName() {
-        return settings.name();
+        return name;
     }
 
     @Override
@@ -113,11 +104,11 @@ public class TwoLevelCache extends AbstractValueAdaptingCache {
     }
 
     public boolean hasLocal() {
-        return local != null;
+        return local.enabled();
     }
 
     public boolean hasRemote() {
-        return remote != null;
+        return remote.available();
     }
 
     public boolean isTenantScoped() {
@@ -125,29 +116,23 @@ public class TwoLevelCache extends AbstractValueAdaptingCache {
     }
 
     @Override
-    @Nullable
-    protected Object lookup(Object key) {
+    protected @Nullable Object lookup(Object key) {
         return lookupKey(toCacheKey(key));
     }
 
-    @Nullable
-    private Object lookupKey(String cacheKey) {
-        if (local != null) {
-            Object value = local.getIfPresent(cacheKey);
-            if (value != null) {
-                metrics.access(getName(), AccessResult.L1_HIT);
-                return value;
-            }
-        }
-        Object value = remoteLookup(cacheKey);
+    private @Nullable Object lookupKey(String cacheKey) {
+        Object value = local.get(cacheKey);
         if (value != null) {
-            metrics.access(getName(), AccessResult.L2_HIT);
-            if (local != null) {
-                local.put(cacheKey, value);
-            }
+            metrics.access(name, AccessResult.L1_HIT);
             return value;
         }
-        metrics.access(getName(), AccessResult.MISS);
+        value = remote.get(cacheKey);
+        if (value != null) {
+            metrics.access(name, AccessResult.L2_HIT);
+            local.put(cacheKey, value);
+            return value;
+        }
+        metrics.access(name, AccessResult.MISS);
         return null;
     }
 
@@ -156,24 +141,15 @@ public class TwoLevelCache extends AbstractValueAdaptingCache {
     public <T> @Nullable T get(Object key, Callable<T> valueLoader) {
         String cacheKey = toCacheKey(key);
         Object stored = lookupKey(cacheKey);
-        if (stored != null) {
-            return (T) fromStoreValue(stored);
+        if (stored == null) {
+            stored = local.getOrLoad(cacheKey, k -> load(k, key, valueLoader));
         }
-        if (local != null) {
-            // Caffeine 对同一个 key 的计算是串行的，其余线程等待并复用结果：进程内单飞
-            return (T) fromStoreValue(local.get(cacheKey, k -> load(k, key, valueLoader)));
-        }
-        loadLock.lock();
-        try {
-            return (T) fromStoreValue(load(cacheKey, key, valueLoader));
-        } finally {
-            loadLock.unlock();
-        }
+        return (T) fromStoreValue(stored);
     }
 
     private Object load(String cacheKey, Object originalKey, Callable<?> valueLoader) {
         // 等待期间别的线程或别的实例可能已经写入 L2
-        Object existing = remoteLookup(cacheKey);
+        Object existing = remote.get(cacheKey);
         if (existing != null) {
             return existing;
         }
@@ -184,7 +160,7 @@ public class TwoLevelCache extends AbstractValueAdaptingCache {
             throw new ValueRetrievalException(originalKey, valueLoader, e);
         }
         Object storeValue = toStoreValue(value);
-        remotePut(cacheKey, value);
+        remote.fill(cacheKey, value);
         return storeValue;
     }
 
@@ -192,46 +168,24 @@ public class TwoLevelCache extends AbstractValueAdaptingCache {
     public void put(Object key, @Nullable Object value) {
         String cacheKey = toCacheKey(key);
         Object storeValue = toStoreValue(value);
-        if (!remotePut(cacheKey, value)) {
-            failedEvictions.add(cacheKey);
-        }
-        if (local != null) {
-            local.put(cacheKey, storeValue);
-            publisher.publishEvict(getName(), cacheKey);
-        }
+        remote.put(cacheKey, value);
+        local.put(cacheKey, storeValue);
+        otherInstances.evict(cacheKey);
     }
 
     @Override
     public void evict(Object key) {
         String cacheKey = toCacheKey(key);
-        if (remote != null) {
-            try {
-                remote.evict(cacheKey);
-            } catch (RuntimeException e) {
-                failedEvictions.add(cacheKey);
-                remoteFailure("evict", e);
-            }
-        }
-        if (local != null) {
-            local.invalidate(cacheKey);
-            publisher.publishEvict(getName(), cacheKey);
-        }
+        remote.evict(cacheKey);
+        local.evict(cacheKey);
+        otherInstances.evict(cacheKey);
     }
 
     @Override
     public void clear() {
-        if (remote != null) {
-            try {
-                remote.clear();
-            } catch (RuntimeException e) {
-                failedEvictions.addAll();
-                remoteFailure("clear", e);
-            }
-        }
-        if (local != null) {
-            local.invalidateAll();
-            publisher.publishClear(getName());
-        }
+        remote.clear();
+        local.clear();
+        otherInstances.clear();
     }
 
     /**
@@ -240,62 +194,30 @@ public class TwoLevelCache extends AbstractValueAdaptingCache {
      * @return 没有留下需要补删的条目时为 true
      */
     public boolean retryFailedEvictions() {
-        if (remote == null || failedEvictions.isEmpty()) {
-            return true;
-        }
-        try {
-            failedEvictions.retry(new FailedEvictions.Target() {
-
-                @Override
-                public void evict(String cacheKey) {
-                    remote.evict(cacheKey);
-                    if (local != null) {
-                        publisher.publishEvict(getName(), cacheKey);
-                    }
-                }
-
-                @Override
-                public void clear() {
-                    remote.clear();
-                    if (local != null) {
-                        publisher.publishClear(getName());
-                    }
-                }
-            });
-        } catch (RuntimeException e) {
-            log.debug("L2 cache [{}] is still unreachable, evictions stay pending", getName(), e);
-            return false;
-        }
-        log.info("L2 cache [{}] is reachable again; the evictions that failed meanwhile were made up for", getName());
-        return failedEvictions.isEmpty();
+        return remote.retryFailedEvictions(otherInstances);
     }
 
     /**
      * 收到其他实例的失效广播时调用：只清 L1，不再广播。
      */
     public void evictLocal(String cacheKey) {
-        if (local != null) {
-            local.invalidate(cacheKey);
-        }
+        local.evict(cacheKey);
     }
 
     public void clearLocal() {
-        if (local != null) {
-            local.invalidateAll();
-        }
+        local.clear();
     }
 
     /**
      * 只查 L1，不触发 L2 与指标。供测试和诊断使用。
      */
-    @Nullable
-    public Object peekLocal(Object key) {
-        return local == null ? null : local.getIfPresent(toCacheKey(key));
+    public @Nullable Object peekLocal(Object key) {
+        return local.enabled() ? local.get(toCacheKey(key)) : null;
     }
 
     String toCacheKey(Object key) {
         String converted = convert(key);
-        return tenantScoped ? TenantKeys.prefix(getName()) + converted : converted;
+        return tenantScoped ? TenantKeys.prefix(name) + converted : converted;
     }
 
     private String convert(Object key) {
@@ -311,70 +233,26 @@ public class TwoLevelCache extends AbstractValueAdaptingCache {
         return key.toString();
     }
 
-    @Nullable
-    private Object remoteLookup(String cacheKey) {
-        if (remote == null || failedEvictions.contains(cacheKey)) {
-            return null;
+    private final class Broadcast implements FailedEvictions.Target {
+
+        private final CacheInvalidationPublisher publisher;
+
+        private Broadcast(CacheInvalidationPublisher publisher) {
+            this.publisher = publisher;
         }
-        try {
-            ValueWrapper wrapper = remote.get(cacheKey);
-            if (wrapper == null) {
-                return null;
+
+        @Override
+        public void evict(String cacheKey) {
+            if (local.enabled()) {
+                publisher.publishEvict(name, cacheKey);
             }
-            Object value = wrapper.get();
-            if (value == null) {
-                return isAllowNullValues() ? NullValue.INSTANCE : null;
+        }
+
+        @Override
+        public void clear() {
+            if (local.enabled()) {
+                publisher.publishClear(name);
             }
-            return value;
-        } catch (RuntimeException e) {
-            remoteFailure("get", e);
-            return null;
         }
-    }
-
-    /**
-     * @return 没写进去时为 false，L2 里可能还是旧值
-     */
-    private boolean remotePut(String cacheKey, @Nullable Object value) {
-        if (remote == null) {
-            return true;
-        }
-        try {
-            remote.put(cacheKey, value);
-            return true;
-        } catch (RuntimeException e) {
-            remoteFailure("put", e);
-            return false;
-        }
-    }
-
-    private void remoteFailure(String operation, RuntimeException e) {
-        metrics.remoteError(getName(), operation);
-        log.warn("L2 cache [{}] {} failed, falling back: {}", getName(), operation, e.toString());
-    }
-
-    private static com.github.benmanes.caffeine.cache.Cache<String, Object> buildLocal(CacheSettings settings,
-                                                                                       Duration nullValueTtl) {
-        long ttl = settings.localTtl().toNanos();
-        long nullTtl = Math.min(ttl, nullValueTtl.toNanos());
-        return Caffeine.newBuilder()
-                .maximumSize(settings.localMaximumSize())
-                .expireAfter(new Expiry<String, Object>() {
-                    @Override
-                    public long expireAfterCreate(String key, Object value, long currentTime) {
-                        return value instanceof NullValue ? nullTtl : ttl;
-                    }
-
-                    @Override
-                    public long expireAfterUpdate(String key, Object value, long currentTime, long currentDuration) {
-                        return expireAfterCreate(key, value, currentTime);
-                    }
-
-                    @Override
-                    public long expireAfterRead(String key, Object value, long currentTime, long currentDuration) {
-                        return currentDuration;
-                    }
-                })
-                .build();
     }
 }

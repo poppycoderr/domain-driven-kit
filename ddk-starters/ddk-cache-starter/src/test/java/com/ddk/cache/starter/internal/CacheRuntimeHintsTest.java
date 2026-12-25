@@ -57,7 +57,7 @@ class CacheRuntimeHintsTest {
         cache.put("sku-1", "first");
 
         Object local = field(cache, "local");
-        Object bounded = field(local, "cache");
+        Object bounded = field(field(local, "cache"), "cache");
         Object node = ((Map<?, ?>) field(bounded, "data")).values().iterator().next();
 
         assertThat(CacheRuntimeHints.CAFFEINE_CLASSES).containsExactly(bounded.getClass().getName(), node.getClass().getName());
