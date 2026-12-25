@@ -12,9 +12,11 @@ import org.springframework.modulith.events.FailedEventPublications;
 import org.springframework.modulith.events.ResubmissionOptions;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Collectors;
 
 /**
  * 定时维护事件的持久化记录，全部通过 Spring Modulith 和 {@link IdempotentConsumer} 的公开接口完成，不直接改表：
@@ -42,6 +44,11 @@ public class EventMaintenance implements SmartLifecycle {
     private final MaintenanceLock lock;
 
     /**
+     * 没有配置陈旧时长的发布状态，见 {@link #start}。
+     */
+    private final List<String> unwatched;
+
+    /**
      * 上一轮跳过的发布数量，只有持有维护锁的线程读写；不准确只会多读一次，不影响结果。
      */
     private volatile int exhausted;
@@ -51,12 +58,21 @@ public class EventMaintenance implements SmartLifecycle {
 
     public EventMaintenance(@Nullable FailedEventPublications failed, @Nullable CompletedEventPublications completed,
             @Nullable IdempotentConsumer inbox, DdkEventProperties.Maintenance settings, MaintenanceLock lock) {
+        this(failed, completed, inbox, settings, lock, List.of());
+    }
+
+    /**
+     * @param unwatched Spring Modulith 的陈旧检测没有覆盖的发布状态，例如 {@code published}
+     */
+    public EventMaintenance(@Nullable FailedEventPublications failed, @Nullable CompletedEventPublications completed,
+            @Nullable IdempotentConsumer inbox, DdkEventProperties.Maintenance settings, MaintenanceLock lock, List<String> unwatched) {
         settings.validate();
         this.failed = failed;
         this.completed = completed;
         this.inbox = inbox;
         this.settings = settings;
         this.lock = lock;
+        this.unwatched = List.copyOf(unwatched);
     }
 
     /**
@@ -94,11 +110,12 @@ public class EventMaintenance implements SmartLifecycle {
         ResubmissionOptions options = ResubmissionOptions.defaults().withMinAge(settings.getResubmitMinAge());
         int batchSize = settings.getResubmitBatchSize();
         int maxAttempts = settings.getResubmitMaxAttempts();
+        Set<UUID> resubmitted = new HashSet<>();
         if (maxAttempts <= 0) {
-            publications.resubmit(options.withBatchSize(batchSize));
+            publications.resubmit(options.withBatchSize(batchSize).withFilter(publication -> resubmitted.add(publication.getIdentifier())));
+            reportBacklog(resubmitted.size());
             return;
         }
-        Set<UUID> resubmitted = new HashSet<>();
         long wanted = (long) batchSize + exhausted;
         int window;
         int read;
@@ -118,6 +135,14 @@ public class EventMaintenance implements SmartLifecycle {
             exhausted = skipped.get();
             wanted = Math.max(2L * window, (long) batchSize + exhausted);
         } while (read == window && resubmitted.size() < batchSize);
+        reportBacklog(resubmitted.size());
+    }
+
+    private void reportBacklog(int resubmitted) {
+        if (resubmitted >= settings.getResubmitBatchSize()) {
+            log.info("Resubmitted {} failed event publications, a full batch, so more are probably waiting for the next round in {}. "
+                    + "Raise ddk.event.maintenance.resubmit-batch-size to work off a backlog faster", resubmitted, settings.getInterval());
+        }
     }
 
     private static void step(String name, Runnable action) {
@@ -134,6 +159,13 @@ public class EventMaintenance implements SmartLifecycle {
             log.warn("ddk.event.maintenance runs on every instance because no ShedLock LockProvider is available: failed publications may be "
                     + "resubmitted by several instances at once, and consumers see duplicates. Add ddk-job-starter or a LockProvider bean, "
                     + "or enable maintenance on one instance only");
+        }
+        if (failed != null && settings.isResubmitFailed() && !unwatched.isEmpty()) {
+            log.warn("ddk.event.maintenance resubmits publications that are FAILED. Those that were being delivered when an instance was killed "
+                    + "stay in another state and are never delivered, because Spring Modulith does not check these states for stale publications: {}. "
+                    + "Set {}, for example to 5m; it must be longer than a delivery takes, including the wait for a free thread",
+                    String.join(", ", unwatched), unwatched.stream().map(state -> "spring.modulith.events.staleness." + state)
+                            .collect(Collectors.joining(", ")));
         }
         task.start(settings.getInterval(), settings.getInterval());
     }

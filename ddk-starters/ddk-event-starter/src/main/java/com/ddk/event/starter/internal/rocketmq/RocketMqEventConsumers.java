@@ -153,7 +153,21 @@ public class RocketMqEventConsumers implements SmartLifecycle {
             throw new IllegalStateException("Failed to start the RocketMQ consumer of group " + group, e);
         }
         log.info("Consuming {} as group {} ({})", topics, group, orderly ? "orderly" : "concurrently");
+        topics.keySet().forEach(topic -> warnIfMissing(consumer, group, topic));
         return consumer;
+    }
+
+    /**
+     * 主题不存在时，客户端不报错，每 30 秒重新查一次路由：发布方第一次发送才建出主题的话，头几条消息要等这么久，看起来像丢了。
+     */
+    private static void warnIfMissing(DefaultMQPushConsumer consumer, String group, String topic) {
+        try {
+            consumer.fetchSubscribeMessageQueues(topic);
+        } catch (MQClientException e) {
+            log.warn("Topic {} was not found, so group {} receives nothing from it yet. The client looks for it again every {} seconds, and messages "
+                    + "sent meanwhile arrive after that. Create topics before starting their consumers ({})", topic, group,
+                    consumer.getPollNameServerInterval() / 1000, e.getErrorMessage());
+        }
     }
 
     boolean consume(String group, List<MessageExt> messages) {

@@ -1,6 +1,7 @@
 package com.ddk.event.starter.consumer;
 
 import com.ddk.core.domain.IntegrationEvent;
+import com.ddk.event.starter.internal.rocketmq.RocketMqEventConsumers;
 import com.ddk.test.containers.DdkContainers;
 import com.ddk.test.containers.RocketMqContainer;
 import io.micrometer.observation.Observation;
@@ -10,10 +11,13 @@ import io.micrometer.tracing.Tracer;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.core.task.support.ContextPropagatingTaskDecorator;
@@ -34,6 +38,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 /**
  * 发布和消费都交给 DDK，中间是真实的 RocketMQ：事件经事件发布记录发出，由声明的消费方收到。
@@ -54,6 +60,7 @@ import static org.awaitility.Awaitility.await;
         "ddk.event.rocketmq.producer-group=consumption-test",
         "spring.task.execution.pool.core-size=1"
 })
+@ExtendWith(OutputCaptureExtension.class)
 class RocketMqEventConsumptionTest {
 
     private static final String TOPIC = "shipment-events";
@@ -124,6 +131,31 @@ class RocketMqEventConsumptionTest {
         await().atMost(Duration.ofSeconds(120)).until(() -> scans.traces.containsKey("evt-traced"));
 
         assertThat(scans.traces.get("evt-traced")).isEqualTo(requestTrace);
+    }
+
+    @Test
+    @DisplayName("订阅的主题还不存在时，启动就说明原因：客户端自己不报错，隔 30 秒才再查一次")
+    void aMissingTopicIsReportedAtStartup(CapturedOutput output) {
+        IntegrationEventDispatcher dispatcher = mock(IntegrationEventDispatcher.class);
+        when(dispatcher.consumers()).thenReturn(List.of(new AuditConsumer() {
+
+            @Override
+            public String group() {
+                return "early-bird";
+            }
+
+            @Override
+            public String source() {
+                return "not-created-yet";
+            }
+        }));
+        RocketMqEventConsumers consumers = new RocketMqEventConsumers(dispatcher, ROCKETMQ.getNameServer(), true);
+        consumers.start();
+        consumers.stop();
+
+        assertThat(output).contains("Topic not-created-yet was not found, so group early-bird receives nothing from it yet")
+                .contains("every 30 seconds");
+        assertThat(output).doesNotContain("Topic " + TOPIC + " was not found");
     }
 
     @IntegrationEvent(value = TOPIC + ":dispatched", key = "shipmentId", id = "eventId", type = "shipment.dispatched")

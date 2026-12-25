@@ -7,7 +7,10 @@ import net.javacrumbs.shedlock.core.LockProvider;
 import net.javacrumbs.shedlock.core.SimpleLock;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.support.StaticListableBeanFactory;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.modulith.events.CompletedEventPublications;
 import org.springframework.modulith.events.FailedEventPublications;
 import org.springframework.modulith.events.EventPublication;
@@ -35,6 +38,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @DisplayName("事件定时维护")
+@ExtendWith(OutputCaptureExtension.class)
 class EventMaintenanceTest {
 
     private final FailedEventPublications failed = mock(FailedEventPublications.class);
@@ -76,6 +80,17 @@ class EventMaintenanceTest {
         clearInvocations(failed);
         assertThat(resubmittedInOneRound(maintenance, publications)).hasSize(2);
         verify(failed, times(1)).resubmit(any());
+    }
+
+    @Test
+    @DisplayName("一轮补满一批时说明还有积压、该调大哪一项；没补满不提")
+    void reportsABacklog(CapturedOutput output) {
+        settings.setResubmitBatchSize(2);
+        resubmittedInOneRound(List.of(publication(1)));
+        assertThat(output).doesNotContain("a full batch");
+
+        resubmittedInOneRound(List.of(publication(1), publication(1), publication(1)));
+        assertThat(output).contains("Resubmitted 2 failed event publications, a full batch").contains("ddk.event.maintenance.resubmit-batch-size");
     }
 
     private List<EventPublication> resubmittedInOneRound(List<EventPublication> publications) {
