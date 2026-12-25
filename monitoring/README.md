@@ -6,7 +6,7 @@ A Grafana dashboard and a set of Prometheus alert rules for the metrics that the
 
 | File | What it is |
 |---|---|
-| `grafana/ddk-overview.json` | The dashboard "Domain Driven Kit": a row each for projections, events and the cache. Import it in Grafana (Dashboards → New → Import) or provision it from a file. It asks for a Prometheus data source and filters by `job` |
+| `grafana/ddk-overview.json` | The dashboard "Domain Driven Kit": a row each for projections, events and the cache. Import it in Grafana (Dashboards → New → Import) or provision it from a file. It asks for a Prometheus data source and filters by `job`. CI loads it into Grafana and runs the query of every panel (`scripts/check-dashboard.py`, needs Docker) |
 | `prometheus/ddk-alerts.yml` | Alert rules; add the file to `rule_files` in Prometheus |
 | `prometheus/ddk-alerts.test.yml` | Unit tests of the rules: `promtool test rules ddk-alerts.test.yml`. CI runs them |
 
