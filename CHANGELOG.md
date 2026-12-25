@@ -15,6 +15,7 @@ DDK follows [Semantic Versioning](https://semver.org/) with the usual 0.x caveat
 
 ### Changed
 
+- ArchGuard's hint for the layering rules fits the class it is given for. A class outside every layer that uses a type from one, typically a shared package that hands one context's repository to another, was told to move repository calls out of controllers. It is now told to move into its context's layer, or to use the other context's integration events or an exposed query.
 - With multi-tenancy on, startup warns until `ddk.cache.tenant-scoped` and `ddk.concurrency.tenant-scoped` are set to a value. By default a cached result of one tenant is returned to the others, and two tenants cannot use the same idempotency key. With the data scope on, startup says that cached results are not narrowed to the caller's rows.
 - The MCP starter's README and the examples take IDs as strings. MCP clients written in JavaScript round snowflake IDs passed as numbers, and the tool then finds nothing.
 - Generated projects say where integration messages and their consumers go: `application.integration` (`business.integration` with three layers) and `adapter.messaging`.

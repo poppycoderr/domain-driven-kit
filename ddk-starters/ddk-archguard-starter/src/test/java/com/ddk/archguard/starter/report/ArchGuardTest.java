@@ -58,6 +58,25 @@ class ArchGuardTest {
     }
 
     @Test
+    void aClassOutsideTheLayersIsNotToldToMoveACallOutOfAController(@TempDir Path dir) throws Exception {
+        JavaClasses both = new ClassFileImporter().importPackages("com.ddk.archguard.fixture.four.outsider", "com.ddk.archguard.fixture.four.violation");
+
+        ArchGuardReport report = ArchGuard.evaluate(both, CommonArchRules.LAYERED_ARCHITECTURE_RULE);
+        report.writeTo(dir);
+
+        String outside = report.violations().stream().filter(v -> v.className().endsWith(".Notifications")).findFirst().orElseThrow().hint();
+        String inside = report.violations().stream().filter(v -> v.className().equals(VIOLATING_ORDER)).findFirst().orElseThrow().hint();
+        assertThat(outside).isNotEqualTo(inside);
+        assertThat(RuleHints.of(CommonArchRules.LAYERED_ARCHITECTURE_RULE, "com.acme.platform.OrderLookup").english())
+                .contains("integration events").doesNotContain("controllers");
+        assertThat(RuleHints.of(CommonArchRules.THREE_LAYER_ARCHITECTURE_RULE, "com.acme.platform.OrderLookup").chinese()).contains("集成事件");
+        assertThat(RuleHints.of(CommonArchRules.DOMAIN_MUST_NOT_DEPEND_ON_FRAMEWORKS, "com.acme.platform.OrderLookup").english()).contains("PO");
+        assertThat(report.violations()).extracting(Violation::ruleId).containsOnly("LAYERED_ARCHITECTURE_RULE");
+        assertThat(Files.readString(dir.resolve(ArchGuardReport.MARKDOWN_FILE))).as("both hints, one section")
+                .contains(outside).contains(inside).containsOnlyOnce("## LAYERED_ARCHITECTURE_RULE");
+    }
+
+    @Test
     void customRulesGetAGenericHint() {
         ArchRule custom = noClasses().that().resideInAPackage("..domain..")
                 .should().dependOnClassesThat().resideInAPackage("..infrastructure..");

@@ -65,9 +65,15 @@ public record ArchGuardReport(
         byRule.forEach((ruleId, items) -> {
             out.append("\n## ").append(ruleId).append("\n\n");
             out.append("**Rule**: ").append(items.get(0).ruleDescription()).append("\n\n");
-            out.append("**How to fix**: ").append(items.get(0).hint()).append("\n\n");
-            items.forEach(v -> out.append("- `").append(v.className() == null ? "?" : v.className()).append("`: ")
-                    .append(v.detail()).append('\n'));
+            Map<String, List<Violation>> byHint = items.stream()
+                    .collect(Collectors.groupingBy(Violation::hint, LinkedHashMap::new, Collectors.toList()));
+            String separator = "";
+            for (Map.Entry<String, List<Violation>> group : byHint.entrySet()) {
+                out.append(separator).append("**How to fix**: ").append(group.getKey()).append("\n\n");
+                group.getValue().forEach(v -> out.append("- `").append(v.className() == null ? "?" : v.className()).append("`: ")
+                        .append(v.detail()).append('\n'));
+                separator = "\n";
+            }
         });
         return out.toString();
     }

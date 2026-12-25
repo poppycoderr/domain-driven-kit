@@ -3,10 +3,13 @@ package com.ddk.archguard.starter.report;
 import com.ddk.archguard.starter.rules.CommonArchRules;
 import com.ddk.archguard.starter.rules.ContextRules;
 import com.tngtech.archunit.lang.ArchRule;
+import org.jspecify.annotations.Nullable;
 
+import java.util.Arrays;
 import java.util.IdentityHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * {@link CommonArchRules} 与 {@link ContextRules} 中每条规则的标识与修复建议。建议写成可以直接照做的动作，而不是复述规则本身。
@@ -37,6 +40,20 @@ final class RuleHints {
             "Only one context may map this table, usually the one that writes it. In the other contexts, delete the PO and mapper and "
                     + "instead subscribe to that context's integration events and keep the data you need in a table of your own, "
                     + "or call a query that context exposes. Keeping the other context's ID needs no mapping of its table.");
+
+    private static final Set<String> LAYERS = Set.of("ui", "adapter", "application", "business", "domain", "infrastructure");
+
+    /**
+     * 违规的类不在任何一层里时，「把调用移到应用服务」帮不上忙，多半是共用的包在替一个上下文转手另一个上下文的仓储。
+     */
+    private static final String OUTSIDE_CHINESE = "这个类不在任何一层里，却使用了某一层的类型。只服务一个上下文的话，把它移到那个上下文对应的层；"
+            + "是几个上下文共用的代码的话，不要让它持有其中某个上下文的仓储或领域对象，需要数据的上下文改为订阅对方的集成事件，或者调用对方公开的查询。"
+            + "不要用 @Configuration 类把一个上下文的仓储接给另一个上下文。";
+
+    private static final String OUTSIDE_ENGLISH = "This class is in none of the layers but uses a type from one. If it serves a single context, move it "
+            + "into the matching layer of that context. If several contexts share it, it must not hold the repository or domain objects of one of them: "
+            + "the context that needs the data subscribes to the other's integration events or calls a query the other exposes. "
+            + "Do not pass one context's repository to another through a @Configuration class.";
 
     static {
         HINTS.put(CommonArchRules.LAYERED_ARCHITECTURE_RULE, new Hint("LAYERED_ARCHITECTURE_RULE",
@@ -94,6 +111,18 @@ final class RuleHints {
             return hint;
         }
         return rule.getDescription().startsWith(TABLE_OWNERSHIP_DESCRIPTION) ? TABLE_OWNERSHIP_HINT : CUSTOM_HINT;
+    }
+
+    /**
+     * @param owningClass 违规所在的类，不知道时为 {@code null}
+     */
+    static Hint of(ArchRule rule, @Nullable String owningClass) {
+        Hint hint = of(rule);
+        boolean layering = rule == CommonArchRules.LAYERED_ARCHITECTURE_RULE || rule == CommonArchRules.THREE_LAYER_ARCHITECTURE_RULE;
+        if (!layering || owningClass == null || Arrays.stream(owningClass.split("\\.")).anyMatch(LAYERS::contains)) {
+            return hint;
+        }
+        return new Hint(hint.ruleId(), OUTSIDE_CHINESE, OUTSIDE_ENGLISH);
     }
 
     static boolean chinese() {

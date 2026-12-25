@@ -60,9 +60,10 @@ public final class ArchGuard {
             if (!result.hasViolation()) {
                 continue;
             }
-            RuleHints.Hint hint = RuleHints.of(rule);
             for (String detail : result.getFailureReport().getDetails()) {
-                violations.add(new Violation(hint.ruleId(), rule.getDescription(), owningClass(classes, detail), detail, hint.text()));
+                String owner = owningClass(classes, detail);
+                RuleHints.Hint hint = RuleHints.of(rule, owner);
+                violations.add(new Violation(hint.ruleId(), rule.getDescription(), owner, detail, hint.text()));
             }
         }
         return new ArchGuardReport(violations);
