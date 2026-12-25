@@ -68,7 +68,7 @@ SESSION="$(curl -s -D - -o /dev/null -X POST "$BASE/mcp" "${MCP[@]}" \
     | tr -d '\r' | awk -F': ' 'tolower($1) == "mcp-session-id" {print $2}')"
 curl -s -o /dev/null -X POST "$BASE/mcp" "${MCP[@]}" -H "Mcp-Session-Id: $SESSION" -d '{"jsonrpc":"2.0","method":"notifications/initialized"}'
 expect "MCP tool call" 200 'alice' -X POST "$BASE/mcp" "${MCP[@]}" -H "Mcp-Session-Id: $SESSION" \
-    -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"get_user","arguments":{"id":1001}}}'
+    -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"get_user","arguments":{"id":"1001"}}}'
 
 sleep 1
 for line in "User registered: id=" "User disabled: id=1001"; do

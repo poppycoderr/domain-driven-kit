@@ -4,6 +4,8 @@ import com.example.mall.payment.application.response.PaymentResponse;
 import com.example.mall.payment.application.service.PaymentService;
 import jakarta.validation.constraints.Positive;
 import com.example.mall.platform.CustomerAccess;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import lombok.RequiredArgsConstructor;
 import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.ai.mcp.annotation.McpToolParam;
@@ -24,8 +26,8 @@ public class PaymentMcpTools {
             + "Status is PENDING, PAID, CLOSED (never paid) or REFUNDED (paid, then the order was cancelled).")
     public PaymentResponse get(
             @McpToolParam(description = "Customer ID") @Positive long customerId,
-            @McpToolParam(description = "Order ID") @Positive long orderId) {
+            @McpToolParam(description = "Order ID, as a string") @NotNull @Pattern(regexp = "\\d{1,19}", message = "must be a number") String orderId) {
         customerAccess.actFor(customerId);
-        return paymentService.get(customerId, orderId);
+        return paymentService.get(customerId, Long.parseLong(orderId));
     }
 }

@@ -6,7 +6,6 @@ import com.example.user.application.service.UserService;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
-import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -19,6 +18,8 @@ import org.springframework.stereotype.Component;
  * <p>
  * 两个写工具不带 {@code requestId}：用户名唯一，重试注册得到 {@code USERNAME_TAKEN}，不会多出一个用户；停用本身可以重复执行。
  * 没有这种领域规则兜底的写工具，见 ddk-mall 的 {@code cancel_order}：带 {@code requestId} 并标上 {@code @Idempotent}。
+ * <p>
+ * 标识用字符串：雪花 ID 超出 JavaScript 能精确表示的整数，用数字的话，JavaScript 写的 MCP 客户端会改掉末几位，查到的是另一个 ID。
  */
 @Component
 @RequiredArgsConstructor
@@ -39,15 +40,15 @@ public class UserMcpTools {
     }
 
     @McpTool(name = "get_user", description = "Get a user by ID. The phone number is masked.")
-    public UserResponse get(@McpToolParam(description = "User ID") @Positive long id) {
-        return userService.get(id);
+    public UserResponse get(@McpToolParam(description = "User ID, as a string") @NotNull @Pattern(regexp = "\\d{1,19}", message = "must be a number") String id) {
+        return userService.get(Long.parseLong(id));
     }
 
     @McpTool(name = "disable_user", description = "Disable a user so they can no longer sign in. Disabling twice has no effect.")
     public String disable(
-            @McpToolParam(description = "User ID") @Positive long id,
+            @McpToolParam(description = "User ID, as a string") @NotNull @Pattern(regexp = "\\d{1,19}", message = "must be a number") String id,
             @McpToolParam(description = "Why the user is disabled", required = false) @Nullable String reason) {
-        userService.disable(id, reason);
+        userService.disable(Long.parseLong(id), reason);
         return "User " + id + " disabled";
     }
 }

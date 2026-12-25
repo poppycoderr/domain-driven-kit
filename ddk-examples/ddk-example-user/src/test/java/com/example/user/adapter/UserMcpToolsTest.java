@@ -47,9 +47,9 @@ class UserMcpToolsTest {
         assertThat(registered.isError()).isNotEqualTo(Boolean.TRUE);
         String id = idOf(text(registered));
 
-        assertThat(text(call("get_user", Map.of("id", Long.parseLong(id))))).contains("gina01").contains("139****9011");
-        assertThat(text(call("disable_user", Map.of("id", Long.parseLong(id), "reason", "requested by agent")))).contains("disabled");
-        assertThat(text(call("get_user", Map.of("id", Long.parseLong(id))))).contains("\"enabled\":false");
+        assertThat(text(call("get_user", Map.of("id", id)))).contains("gina01").contains("139****9011");
+        assertThat(text(call("disable_user", Map.of("id", id, "reason", "requested by agent")))).contains("disabled");
+        assertThat(text(call("get_user", Map.of("id", id)))).contains("\"enabled\":false");
     }
 
     @Test
@@ -58,7 +58,7 @@ class UserMcpToolsTest {
         assertThat(duplicate.isError()).isTrue();
         assertThat(text(duplicate)).contains("USERNAME_TAKEN");
 
-        assertThat(text(call("get_user", Map.of("id", 999_999)))).contains("USER_NOT_FOUND");
+        assertThat(text(call("get_user", Map.of("id", "999999")))).contains("USER_NOT_FOUND");
     }
 
     @Test
