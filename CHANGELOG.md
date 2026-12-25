@@ -15,6 +15,8 @@ DDK follows [Semantic Versioning](https://semver.org/) with the usual 0.x caveat
 
 ### Changed
 
+- With multi-tenancy on, startup warns until `ddk.cache.tenant-scoped` and `ddk.concurrency.tenant-scoped` are set to a value. By default a cached result of one tenant is returned to the others, and two tenants cannot use the same idempotency key. With the data scope on, startup says that cached results are not narrowed to the caller's rows.
+- The MCP starter's README and the examples take IDs as strings. MCP clients written in JavaScript round snowflake IDs passed as numbers, and the tool then finds nothing.
 - Generated projects say where integration messages and their consumers go: `application.integration` (`business.integration` with three layers) and `adapter.messaging`.
 - With the cache starter, startup warns when `spring.data.redis.timeout` is not set. Lettuce then waits 60 seconds for each command, so while Redis is down every cached call hangs that long before it falls back to the method.
 - Startup warns about three settings that go wrong without a trace: `ddk.event.maintenance` without Spring Modulith's staleness check, which leaves the events of a killed instance undelivered; `@SchedulerLock` jobs without a minimum lock time, which can run the same round on two instances; and a RocketMQ topic that does not exist when its consumer starts, which delays the first messages by 30 seconds. Each warning names the setting to change. No default changes.
@@ -24,6 +26,8 @@ DDK follows [Semantic Versioning](https://semver.org/) with the usual 0.x caveat
 
 ### Fixed
 
+- A sort order sent in a request body as lowercase `asc`, or left out, sorts ascending. It sorted descending, because the order was only normalized when it was set in Java. A value other than `ASC` and `DESC` is now rejected with `VALIDATION_ERROR` instead of being taken for `DESC`. Affected: `PageQuery.sorts` read from JSON in every release up to 1.3.x.
+- An MCP tool error contains its message once. Spring AI added the same text a second time.
 - A shutdown waits up to 10 seconds for the projection refresh in progress and starts no other. The read model used to stay outdated until the lease of the interrupted refresh ran out, two minutes by default.
 - When an event cannot be sent to RocketMQ, the exception says which one: contract, event ID and topic. Spring and Spring Modulith logged only the broker's message, once per event. The original exception is the cause.
 - A cache eviction that cannot reach Redis is made up for. The old value used to stay in Redis after the outage and be served by every instance until its TTL, 30 minutes by default. The instance now stops reading that key from Redis and repeats the eviction until it succeeds.
