@@ -10,6 +10,8 @@ import com.example.mall.platform.CustomerAccess;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.ai.mcp.annotation.McpTool;
@@ -27,6 +29,8 @@ import java.util.List;
  * <p>
  * 写工具带一个 agent 生成的 {@code requestId} 并标上 {@code @Idempotent}：agent 在超时之后重试，同一个请求不会执行两次。
  * DDK 的工具拦截在它外面，重复的请求以 {@code DUPLICATE_REQUEST} 返回给 agent，审计日志记下操作者和租户。
+ * <p>
+ * 订单标识用字符串：它是雪花 ID，超出 JavaScript 能精确表示的整数。
  */
 @Component
 @RequiredArgsConstructor
@@ -42,9 +46,9 @@ public class OrderMcpTools {
             + "Status is PENDING_STOCK, PENDING_PAYMENT, PAID or CANCELLED.")
     public OrderResponse get(
             @McpToolParam(description = "Customer ID") @Positive long customerId,
-            @McpToolParam(description = "Order ID") @Positive long orderId) {
+            @McpToolParam(description = "Order ID, as a string") @NotNull @Pattern(regexp = "\\d{1,19}", message = "must be a number") String orderId) {
         customerAccess.actFor(customerId);
-        return orderService.get(customerId, orderId);
+        return orderService.get(customerId, Long.parseLong(orderId));
     }
 
     @McpTool(name = "search_orders", description = "Find a customer's orders by product name and status, newest first, up to 20. "
@@ -71,9 +75,9 @@ public class OrderMcpTools {
             @McpToolParam(description = "A unique ID for this cancellation, such as a UUID; the same ID on a retry")
             @NotBlank @Size(max = 64) String requestId,
             @McpToolParam(description = "Customer ID") @Positive long customerId,
-            @McpToolParam(description = "Order ID") @Positive long orderId,
+            @McpToolParam(description = "Order ID, as a string") @NotNull @Pattern(regexp = "\\d{1,19}", message = "must be a number") String orderId,
             @McpToolParam(description = "Why the order is cancelled, up to 200 characters") @NotBlank @Size(max = 200) String reason) {
         customerAccess.actFor(customerId);
-        return orderService.cancel(customerId, orderId, reason);
+        return orderService.cancel(customerId, Long.parseLong(orderId), reason);
     }
 }

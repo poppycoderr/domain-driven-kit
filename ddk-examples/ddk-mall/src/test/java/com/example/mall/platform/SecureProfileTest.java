@@ -53,7 +53,7 @@ class SecureProfileTest {
 
     @Test
     void theIdentityComesFromTheLoginNotFromTheHeader() throws Exception {
-        long orderId = placeOrder("51");
+        String orderId = placeOrder("51");
 
         mockMvc.perform(get("/orders/{id}", orderId).with(httpBasic("51", PASSWORD)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.id").value(String.valueOf(orderId)));
@@ -81,7 +81,7 @@ class SecureProfileTest {
 
     @Test
     void mcpToolsCannotActForAnotherCustomer() throws Exception {
-        long orderId = placeOrder("53");
+        String orderId = placeOrder("53");
         await().atMost(Duration.ofSeconds(10)).until(() -> text(call("53", "get_order", Map.of("customerId", 53, "orderId", orderId)))
                 .contains("PENDING_PAYMENT"));
 
@@ -97,12 +97,12 @@ class SecureProfileTest {
         assertThat(text(call("support", "get_order_reservations", Map.of("orderId", orderId)))).contains("RESERVED");
     }
 
-    private long placeOrder(String customer) throws Exception {
+    private String placeOrder(String customer) throws Exception {
         String body = mockMvc.perform(post("/orders").with(httpBasic(customer, PASSWORD)).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"lines\":[{\"skuId\":\"SKU-MOUSE\",\"quantity\":1}]}"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
-        return Long.parseLong(JsonPath.read(body, "$.data.id"));
+        return JsonPath.read(body, "$.data.id");
     }
 
     /**

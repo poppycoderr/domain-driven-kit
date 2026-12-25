@@ -5,7 +5,8 @@ import com.example.mall.inventory.application.response.StockResponse;
 import com.example.mall.inventory.application.service.InventoryService;
 import com.example.mall.platform.CustomerAccess;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import lombok.RequiredArgsConstructor;
 import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.ai.mcp.annotation.McpToolParam;
@@ -31,8 +32,8 @@ public class InventoryMcpTools {
 
     @McpTool(name = "get_order_reservations", description = "List the stock an order holds, one entry per SKU. "
             + "Status is RESERVED (held), CONFIRMED (deducted after payment) or RELEASED (given back after cancellation).")
-    public List<ReservationResponse> reservations(@McpToolParam(description = "Order ID") @Positive long orderId) {
+    public List<ReservationResponse> reservations(@McpToolParam(description = "Order ID, as a string") @NotNull @Pattern(regexp = "\\d{1,19}", message = "must be a number") String orderId) {
         customerAccess.requireSupport();
-        return inventoryService.reservationsOf(orderId);
+        return inventoryService.reservationsOf(Long.parseLong(orderId));
     }
 }

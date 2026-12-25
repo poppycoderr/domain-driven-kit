@@ -75,12 +75,12 @@ class McpToolsTest {
 
     @Test
     void anAgentLooksIntoAnOrderAndCancelsItForTheCustomer() throws Exception {
-        long orderId = placeOrder(41L);
+        String orderId = placeOrder(41L);
         await().atMost(Duration.ofSeconds(10)).until(() -> text(call("get_order", Map.of("customerId", 41, "orderId", orderId))).contains("PENDING_PAYMENT"));
         await().atMost(Duration.ofSeconds(10)).until(() -> text(call("get_payment", Map.of("customerId", 41, "orderId", orderId))).contains("PENDING"));
         assertThat(text(call("get_order_reservations", Map.of("orderId", orderId)))).contains("SKU-MOUSE").contains("RESERVED");
         await().atMost(Duration.ofSeconds(10)).until(() -> text(call("search_orders", Map.of("customerId", 41, "keyword", "鼠标")))
-                .contains(String.valueOf(orderId)));
+                .contains(orderId));
         assertThat(text(call("get_stock", Map.of("skuId", "SKU-MOUSE")))).contains("\"available\"");
 
         Map<String, Object> cancel = Map.of("requestId", "cancel-" + orderId, "customerId", 41, "orderId", orderId, "reason", "顾客来电取消");
@@ -97,7 +97,7 @@ class McpToolsTest {
 
     @Test
     void domainRulesAndInvalidArgumentsComeBackAsErrorCodes() throws Exception {
-        long orderId = placeOrder(42L);
+        String orderId = placeOrder(42L);
 
         McpSchema.CallToolResult someoneElse = call("get_order", Map.of("customerId", 43, "orderId", orderId));
         assertThat(someoneElse.isError()).isTrue();
@@ -107,11 +107,11 @@ class McpToolsTest {
         assertThat(text(call("get_payment", Map.of("customerId", 0, "orderId", orderId)))).contains("VALIDATION_ERROR: customerId:");
     }
 
-    private long placeOrder(long customerId) throws Exception {
+    private String placeOrder(long customerId) throws Exception {
         String body = mockMvc.perform(post("/orders").header("X-Customer-Id", customerId).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"lines\":[{\"skuId\":\"SKU-MOUSE\",\"quantity\":1}]}"))
                 .andReturn().getResponse().getContentAsString();
-        return Long.parseLong(JsonPath.read(body, "$.data.id"));
+        return JsonPath.read(body, "$.data.id");
     }
 
     private McpSchema.CallToolResult call(String tool, Map<String, Object> arguments) {

@@ -41,20 +41,22 @@ public class UserMcpTools {
     private final UserService userService;
 
     @McpTool(name = "get_user", description = "Get a user by ID")
-    public UserResponse get(@McpToolParam(description = "User ID") @Positive long id) {
-        return userService.get(id);
+    public UserResponse get(@McpToolParam(description = "User ID, as a string") @NotBlank @Pattern(regexp = "\\d+") String id) {
+        return userService.get(Long.parseLong(id));
     }
 }
 ```
 
 The server listens on `/mcp` over streamable HTTP.
 
+**Take IDs as strings.** JavaScript cannot hold a snowflake ID exactly, and many MCP clients are written in it: an argument of `2136303348477997056` arrives as `2136303348477997000`, and the tool answers that nothing has that ID. A string arrives unchanged. The same applies to every number above 2^53.
+
 ## What the starter adds
 
 | Behavior | Details |
 |---|---|
 | Streamable HTTP by default | Spring AI falls back to the deprecated SSE transport when `spring.ai.mcp.server.protocol` is unset; DDK sets `STREAMABLE` at the lowest precedence, so any explicit value wins |
-| Argument validation | Bean Validation constraints on `@McpTool` parameters are checked before the tool runs, without `@Validated` on the class. Failures return `VALIDATION_ERROR: id: must be greater than 0` |
+| Argument validation | Bean Validation constraints on `@McpTool` parameters are checked before the tool runs, without `@Validated` on the class. Failures return `VALIDATION_ERROR: username: size must be between 4 and 20` |
 | Error codes | `BusinessException` and `SystemException` become tool errors that start with their code, e.g. `USER_NOT_FOUND: 用户不存在：42`, so the model can decide whether to retry |
 | Cancellation | A tool whose thread is interrupted, for example while it waits for an aggregate lock during shutdown, returns `REQUEST_CANCELLED: 请求被取消，请稍后重试` |
 | No leaked internals | Any other exception returns `SYSTEM_ERROR: 服务器内部错误`; the original message and stack trace go to the log only |
