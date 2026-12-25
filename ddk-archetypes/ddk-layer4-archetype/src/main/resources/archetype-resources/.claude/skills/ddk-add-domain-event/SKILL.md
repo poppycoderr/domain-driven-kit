@@ -39,7 +39,23 @@ $h2 3. 订阅
 - `AFTER_COMMIT` 的处理方法执行时原事务已经结束，要写库就在方法上加 `@Transactional(propagation = Propagation.REQUIRES_NEW)`。
 - 不要用 `AFTER_COMMIT` 做「必须完成」的事：它在内存里，提交之后、执行之前进程崩溃，这件事就悄悄没做。
 
-$h2 4. 测试与验证
+$h2 4. 通知其他服务
+
+需要另一个服务知道时，在上一步的 `@EventListener` 里把领域事件翻译成集成消息并发布。消息类放在 `application/integration/`：
+
+```java
+@IntegrationEvent(value = "order-events:paid", key = "orderId", id = "eventId", type = "order.paid")
+public record OrderPaidMessage(
+        String eventId,
+
+        Long orderId
+) {
+}
+```
+
+收消息的一方在 `adapter/messaging/` 写 `IntegrationEventConsumer`，载荷用自己的 record，不引用发布方的类；`idempotent()` 返回 `true` 时，同一条消息重投也只处理一次，需要打开 `ddk.event.inbox.enabled`。完整例子见 https://domaindrivenkit.com/ddk/two-services 。
+
+$h2 5. 测试与验证
 
 - 聚合单元测试断言 `domainEvents()` 中包含该事件，重复操作不会重复登记。
 - 运行 `mvn verify`，`ArchitectureTest` 必须通过。
