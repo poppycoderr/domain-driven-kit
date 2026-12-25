@@ -10,6 +10,8 @@ spring:
     redis:
       host: localhost
       port: 6379
+      # Redis 停机时缓存读写等这么久就放弃，改为直接调用方法。默认是 60 秒
+      timeout: 1s
   modulith:
     events:
       # 实例被杀时正在投递的事件停在这几个状态，超过这个时间算失败，由下面的定时维护重投
