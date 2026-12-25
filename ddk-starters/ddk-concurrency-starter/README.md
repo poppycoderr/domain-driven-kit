@@ -77,6 +77,50 @@ A request that is cancelled interrupts its thread, and Redisson's blocking calls
 
 DDK 1.3.0 and earlier leave the lock in Redis in both cases, renewed until the application stops, and leave the registration until its TTL. There, set a lease time.
 
+### When Redis is down
+
+A guarded method does not run without its guard: the call fails with Redisson's `RedisException`, and the web starter answers 500 `SYSTEM_ERROR`. How long that takes depends on Redisson's retries, not on `spring.data.redis.timeout`, which DDK's client does not read. Measured on one `tryLock`:
+
+| Client settings | Redis stopped | Redis hangs |
+|---|---|---|
+| Redisson's defaults, which DDK uses: 4 retries, 3 s timeout | 5.1 s | 3.0 s |
+| `retryAttempts` 1 | 0.6 s | 3.0 s |
+| `timeout` 500 ms | 5.9 s | 0.5 s |
+
+The defaults ride out a short Redis restart. To fail sooner instead, declare your own client; DDK then uses it:
+
+```java
+@Bean(destroyMethod = "shutdown")
+RedissonClient redissonClient(DataRedisConnectionDetails details) {
+    DataRedisConnectionDetails.Standalone redis = details.getStandalone();
+    Config config = new Config();
+    config.useSingleServer()
+            .setAddress("redis://" + redis.getHost() + ":" + redis.getPort())
+            .setDatabase(redis.getDatabase())
+            .setUsername(details.getUsername())
+            .setPassword(details.getPassword())
+            .setRetryAttempts(1)
+            .setTimeout(1000);
+    return Redisson.create(config);
+}
+```
+
+To answer 503 instead of 500, add the case to your own exception handler. DDK keeps 500 in 1.x, because error codes and their statuses are part of the [compatibility contract](../../COMPATIBILITY.md):
+
+```java
+@RestControllerAdvice
+public class ApiExceptionHandler extends BaseExceptionHandler {
+
+    @ExceptionHandler(RedisException.class)
+    public ResponseEntity<ApiResponse<Void>> handleRedisDown(RedisException e) {
+        log.error("Redis is unavailable", e);
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(ApiResponse.ofFail(ApiError.SERVICE_UNAVAILABLE));
+    }
+}
+```
+
+`ApiError` is an `ErrorCode` enum of your own. If you use `ddk.web.not-found-as-404`, pass it on in the constructor: `super(true)`.
+
 ### Redisson 4.8 and 4.9
 
 DDK 1.x stays on Redisson 4.8, because 4.9 moved a public type (`DeduplicationMode`) to another package, and DDK 1.x takes no library update that makes applications change their code.
@@ -200,3 +244,4 @@ With `ddk.concurrency.tenant-scoped=true`, `@Idempotent` and `@RateLimit` put th
 | A request is rejected as a duplicate although this tenant never sent it | Another tenant used the same business key; keys do not include the tenant | Set `ddk.concurrency.tenant-scoped=true`, see [Tenants](#tenants) |
 | `Expression "..." on X.y evaluated to an empty key` | The SpEL key resolved to `null` or blank | Fix the expression, or validate the argument before the call |
 | `CancellationException` while waiting for a lock | The thread was interrupted, for example during shutdown; this is not a busy lock | Do not retry it as if the lock were busy |
+| A guarded call takes about 5 seconds and then fails with 500 while Redis is down | Redisson retries the connection before it gives up | See [When Redis is down](#when-redis-is-down) |
