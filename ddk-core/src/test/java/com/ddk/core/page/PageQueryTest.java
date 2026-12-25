@@ -2,6 +2,9 @@ package com.ddk.core.page;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -54,6 +57,16 @@ class PageQueryTest {
         assertEquals("createTime", query.getSorts().get(0).getSortField());
         assertEquals("DESC", query.getSorts().get(0).getSortOrder());
         assertEquals("ASC", query.getSorts().get(1).getSortOrder(), "排序方向统一大写");
+    }
+
+    @Test
+    @DisplayName("从 JSON 读取的排序和 addSort 一样：小写方向转成大写，没有方向时为 ASC")
+    void sortsFromJsonAreNormalized() {
+        PageQuery query = JsonMapper.builder().build().readValue("""
+                {"sorts": [{"sortField": "title", "sortOrder": "asc"}, {"sortField": "id", "sortOrder": "desc"}, {"sortField": "copies"}]}
+                """, PageQuery.class);
+
+        assertEquals(List.of("ASC", "DESC", "ASC"), query.getSorts().stream().map(Sort::getSortOrder).toList());
     }
 
     @Test

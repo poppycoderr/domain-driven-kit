@@ -1,5 +1,6 @@
 package com.ddk.core.page;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import lombok.Data;
 import org.jspecify.annotations.Nullable;
@@ -28,7 +29,7 @@ public class PageQuery {
     @Min(value = 1, message = "每页数量不能小于1")
     private Long pageSize = 10L;
 
-    private @Nullable List<Sort> sorts;
+    private @Nullable List<@Valid Sort> sorts;
 
     public PageQuery addSort(String field, String order) {
         if (sorts == null) {
