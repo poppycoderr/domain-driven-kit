@@ -5,7 +5,13 @@ package com.ddk.mcp.starter.internal;
  */
 public class McpToolException extends RuntimeException {
 
+    /**
+     * Spring AI 把「异常的消息 + 换行 + 根因的消息」交给模型，没有根因时同一句话会出现两遍，所以给一个消息为空的根因。
+     */
+    private static final Throwable NO_DETAILS = new RuntimeException("", null, false, false) {
+    };
+
     public McpToolException(String message) {
-        super(message, null, false, false);
+        super(message, NO_DETAILS, false, false);
     }
 }
