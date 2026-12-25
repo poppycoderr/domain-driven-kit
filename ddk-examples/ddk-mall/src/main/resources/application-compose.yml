@@ -10,11 +10,21 @@ spring:
     redis:
       host: localhost
       port: 6379
+  modulith:
+    events:
+      # 实例被杀时正在投递的事件停在这几个状态，超过这个时间算失败，由下面的定时维护重投
+      staleness:
+        published: 5m
+        processing: 5m
+        resubmitted: 5m
 
 ddk:
   mybatis:
     db-type: mysql
   event:
+    # 每分钟重投失败的事件，清理旧的发布记录和已处理消息
+    maintenance:
+      enabled: true
     local-delivery:
       enabled: false
     rocketmq:
@@ -26,6 +36,8 @@ ddk:
   job:
     lock:
       store: redis
+      # 任务很快执行完时锁仍保留这么久，触发稍晚的实例不会把同一轮再执行一次
+      at-least-for: 5s
   concurrency:
     enabled: true
     key-prefix: "mall:"
