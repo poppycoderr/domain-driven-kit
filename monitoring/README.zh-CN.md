@@ -6,7 +6,7 @@
 
 | 文件 | 内容 |
 |---|---|
-| `grafana/ddk-overview.json` | 看板「Domain Driven Kit」：投影、事件、缓存各一行。在 Grafana 里导入（Dashboards → New → Import），或者用文件预置。导入时选一个 Prometheus 数据源，可以按 `job` 过滤 |
+| `grafana/ddk-overview.json` | 看板「Domain Driven Kit」：投影、事件、缓存各一行。在 Grafana 里导入（Dashboards → New → Import），或者用文件预置。导入时选一个 Prometheus 数据源，可以按 `job` 过滤。CI 会把它加载进 Grafana，逐个面板执行查询（`scripts/check-dashboard.py`，需要 Docker） |
 | `prometheus/ddk-alerts.yml` | 告警规则，加到 Prometheus 的 `rule_files` 里 |
 | `prometheus/ddk-alerts.test.yml` | 规则的单元测试：`promtool test rules ddk-alerts.test.yml`，CI 会跑 |
 
