@@ -95,9 +95,17 @@ public class QueryParser {
                 String column = table != null
                         ? sortableColumn(table, sortField).orElseThrow(() -> new BusinessException(CommonError.VALIDATION_ERROR))
                         : StrUtil.toUnderlineCase(sortField);
-                wrapper.orderBy(StrUtil.isNotEmpty(column), "ASC".equals(sort.getSortOrder()), column);
+                wrapper.orderBy(StrUtil.isNotEmpty(column), ascending(sort), column);
             }
         }
+    }
+
+    private static boolean ascending(Sort sort) {
+        return switch (sort.getSortOrder()) {
+            case "ASC" -> true;
+            case "DESC" -> false;
+            case null, default -> throw new BusinessException(CommonError.VALIDATION_ERROR);
+        };
     }
 
     private static Optional<String> sortableColumn(TableInfo table, String sortField) {

@@ -159,6 +159,16 @@ class QueryParserTest {
     }
 
     @Test
+    @DisplayName("排序方向只能是 ASC 或 DESC，其他值被拒绝，而不是当成 DESC")
+    void rejectsUnknownSortOrders() {
+        UserQuery query = new UserQuery();
+        query.addSort("id", "sideways");
+
+        BusinessException e = assertThrows(BusinessException.class, () -> QueryParser.parse(query));
+        assertEquals(CommonError.VALIDATION_ERROR, e.getErrorCode());
+    }
+
+    @Test
     @DisplayName("空的排序字段被跳过，不产生 ORDER BY")
     void skipsEmptySortFields() {
         UserQuery query = new UserQuery();
