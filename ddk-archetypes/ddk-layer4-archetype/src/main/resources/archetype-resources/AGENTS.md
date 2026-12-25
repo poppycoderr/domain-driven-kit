@@ -25,10 +25,12 @@ adapter ──► application ──► domain ◄── infrastructure
 | 包 | 放什么 | 不放什么 |
 |---|---|---|
 | `adapter.controller` | REST 控制器、`*Request`（带 Bean Validation 注解，提供 `toCommand()`） | 业务判断、仓储调用 |
+| `adapter.messaging` | 其他服务的集成消息的消费方 `*Consumer`（实现 `IntegrationEventConsumer`），载荷 record 声明在消费方里，只写用得到的字段；转调用应用服务 | 引用发布方的类 |
 | `application.command` / `query` | `*Command`（record）、`*Query`（分页查询继承 `PageQuery`） | 框架无关以外的逻辑 |
 | `application.response` | `*Response`（record，提供 `static from(聚合)`） | 直接把聚合交给 Jackson |
 | `application.service` | 应用服务：取聚合、调用领域方法、保存、转响应；`@Transactional` 在这里 | 业务规则、状态判断 |
 | `application.handler` | 领域事件订阅方：必须和业务一起提交的（翻译成集成消息、标记读模型）用 `@EventListener`，可以丢的通知用 `@TransactionalEventListener(phase = AFTER_COMMIT)`，见 `ddk-add-domain-event` | 用 `AFTER_COMMIT` 做必须完成的事 |
+| `application.integration` | 对外的集成消息 `*Message`（record，带 `@IntegrationEvent`）。它是给其他服务的契约，只放标识和基本类型 | 领域对象；给已有字段改名 |
 | `domain.model` | 聚合根（继承 `AggregateRoot`）、类型化标识（继承 `Identifier`）、值对象（record 实现 `ValueObject`）、枚举 | Spring、MyBatis、Jackson 的任何类型 |
 | `domain.event` | 领域事件（record 实现 `DomainEvent`，过去式命名，带 `Instant occurredOn`） | |
 | `domain.acl` | 仓储契约（继承 `GenericRepository<聚合, 类型化标识>`）、标识生成端口（`*IdGenerator`，聚合创建前取号）与外部能力端口 | 实现类 |
