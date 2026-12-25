@@ -13,9 +13,12 @@ import com.ddk.event.starter.internal.maintenance.MaintenanceLock;
 import com.ddk.event.starter.internal.maintenance.PublicationMetrics;
 import net.javacrumbs.shedlock.core.LockProvider;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.event.EventListener;
@@ -23,10 +26,13 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.util.ArrayList;
 import java.util.List;
+import org.springframework.modulith.events.FailedEventPublications;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 
 @DisplayName("领域事件 starter 自动装配")
+@ExtendWith(OutputCaptureExtension.class)
 class DdkEventAutoConfigurationTest {
 
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
@@ -191,5 +197,24 @@ class DdkEventAutoConfigurationTest {
                 .run(context -> assertThat(context).doesNotHaveBean(PublicationMetrics.class));
         runner.withPropertyValues("ddk.event.metrics.publications.interval=10ms")
                 .run(context -> assertThat(context).hasFailed());
+    }
+
+    /**
+     * 实例被杀时正在投递的发布停在 PUBLISHED 一类的状态，不开陈旧检测就永远没有人处理。
+     */
+    @Test
+    void maintenanceWarnsAboutStatesWithoutAStalenessCheck(CapturedOutput output) {
+        ApplicationContextRunner maintenance = runner.withPropertyValues("ddk.event.maintenance.enabled=true")
+                .withBean(FailedEventPublications.class, () -> mock(FailedEventPublications.class));
+        maintenance.withPropertyValues("spring.modulith.events.staleness.published=5m").run(context -> assertThat(context).hasNotFailed());
+        assertThat(output).contains("does not check these states for stale publications: processing, resubmitted. "
+                + "Set spring.modulith.events.staleness.processing, spring.modulith.events.staleness.resubmitted");
+
+        int warned = output.getAll().length();
+        maintenance.withPropertyValues("spring.modulith.events.staleness.published=5m", "spring.modulith.events.staleness.processing=5m",
+                "spring.modulith.events.staleness.resubmitted=5m").run(context -> assertThat(context).hasNotFailed());
+        maintenance.withPropertyValues("ddk.event.maintenance.resubmit-failed=false").run(context -> assertThat(context).hasNotFailed());
+        maintenance.withPropertyValues("spring.modulith.events.jdbc.use-legacy-structure=true").run(context -> assertThat(context).hasNotFailed());
+        assertThat(output.getAll().substring(warned)).doesNotContain("stale publications");
     }
 }

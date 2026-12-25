@@ -379,7 +379,18 @@ every ddk.event.maintenance.interval (1m)
 ```
 
 - **Several instances.** With Modulith's default JDBC structure, resubmitting claims each publication with a conditional update to `RESUBMITTED`, and an instance that loses the claim skips it, so two instances do not resubmit the same failed publication. The legacy structure (`spring.modulith.events.jdbc.use-legacy-structure=true`) does not claim, and two instances can send it twice. When the application has a ShedLock `LockProvider`, a round runs under the lock `ddk-event-maintenance`, so one instance at a time maintains with either structure. `ddk-job-starter` provides one. Without a `LockProvider`, startup logs a warning. Delivery stays at least once in every case, so consumers that must not repeat work are idempotent.
-- **Stuck publications.** Only publications that Modulith marks `FAILED` are resubmitted. To have publications that hang in `PUBLISHED` or `PROCESSING` (for example after the process died mid-send) marked as failed, turn on Modulith's staleness check, for example `spring.modulith.events.staleness.processing=5m` and `spring.modulith.events.staleness.published=5m`.
+- **Stuck publications.** Only publications that Modulith marks `FAILED` are resubmitted. A publication that was being delivered when the process was killed hangs in `PUBLISHED`, `PROCESSING` or `RESUBMITTED` and is never delivered, unless Modulith's staleness check marks it as failed. That check is off by default, and startup warns when maintenance is on without it. Turn it on for all three:
+
+  ```yaml
+  spring:
+    modulith:
+      events:
+        staleness:
+          published: 5m        # longer than a delivery takes, including the wait for a free thread
+          processing: 5m
+          resubmitted: 5m
+  ```
+- **Working off a backlog.** A round resubmits at most `resubmit-batch-size` publications, 100 per minute by default. After a broker outage that can take long: 1,000 failed publications need ten rounds. A round that fills its batch says so in the log. Raise `resubmit-batch-size`, for example to 2000: a round reads that many rows and hands them to the task executor, which still limits how many are sent at once.
 - **Publications that never succeed.** By default a failed publication is resubmitted every round, forever. With `resubmit-max-attempts`, a publication that has been tried that many times, the first publication included, stays `FAILED` and is left for an operator; the `failed` count below shows it. Such publications do not take the place of others in a batch, but every round reads them again, so clean them up rather than letting them pile up. The count comes from Spring Modulith's `COMPLETION_ATTEMPTS` column, which the legacy structure does not record, so the limit has no effect there. Spring Modulith 2.2 has its own limit, `spring.modulith.events.resubmission.abandon-after-attempts`, which instead moves such a publication to `ABANDONED` on its last failure; use one of the two, not both. Abandoned publications are counted as `abandoned` below.
 - **Replay window.** Resubmission and broker redelivery can bring a message back. `inbox-retention` must be longer than the longest time in which that can happen. Otherwise an idempotent consumer handles the message again after its record was purged. The default is 7 days.
 - Each step fails on its own. A broken step is logged, and the others and the next round still run.
@@ -412,7 +423,7 @@ To make each count cheaper, keep completed publications short-lived with `ddk.ev
 | `ddk.event.maintenance.interval` | `1m` | Time between two rounds |
 | `ddk.event.maintenance.resubmit-failed` | `true` | Resubmit failed publications |
 | `ddk.event.maintenance.resubmit-min-age` | `1m` | Only resubmit publications that failed at least this long ago |
-| `ddk.event.maintenance.resubmit-batch-size` | `100` | Publications resubmitted per round at most |
+| `ddk.event.maintenance.resubmit-batch-size` | `100` | Publications resubmitted per round at most. Raise it to work off a backlog faster, see [Operations](#operations) |
 | `ddk.event.maintenance.resubmit-max-attempts` | `0` | Attempts of a publication, the first one included, after which it is no longer resubmitted; 0 means no limit |
 | `ddk.event.maintenance.delete-completed-after` | `7d` | Delete completed publications older than this; `0` keeps them |
 | `ddk.event.maintenance.inbox-retention` | `7d` | Delete processed message records older than this; `0` keeps them. Longer than any redelivery or resubmission window |
@@ -431,4 +442,6 @@ To make each count cheaper, keep completed publications short-lived with `ddk.ev
 | `X is idempotent but the message has no ddk-event-id header` | The message was not produced by DDK, or a bridge dropped the header | Send through DDK, or keep the `ddk-event-id` header when forwarding |
 | Startup fails: `ddk.event.rocketmq.name-server must not be empty` | The RocketMQ consumer is on without a name server | Set `ddk.event.rocketmq.name-server` |
 | An idempotent consumer skips a message it never handled | Another message with the same ID was handled first, typically an event of another tenant whose ID is only unique per tenant | Use globally unique event IDs, such as UUIDs; see [Idempotent consumers](#idempotent-consumers) |
+| `ddk.event.publications{status="published"}` stays above zero, and an event never arrives | The instance was killed while it delivered the event, and nothing looks for such publications | Turn on Modulith's staleness check next to `ddk.event.maintenance`, see [Operations](#operations) |
+| A consumer receives nothing for its first 30 seconds; startup logged `Topic X was not found` | The topic did not exist when the consumer started, and the RocketMQ client looks again only every 30 seconds. The messages arrive after that | Create topics before starting their consumers |
 | `ddk.event.publications{status="failed"}` stays above zero | Deliveries failed and were not resubmitted | See [Operations](#operations): turn on `ddk.event.maintenance` or resubmit through Modulith |

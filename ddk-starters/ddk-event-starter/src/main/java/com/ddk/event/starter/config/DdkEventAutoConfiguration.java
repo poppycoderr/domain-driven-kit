@@ -37,7 +37,9 @@ import org.springframework.transaction.PlatformTransactionManager;
 import tools.jackson.databind.JacksonModule;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.util.List;
+import java.util.stream.Stream;
 
 /**
  * 领域事件自动配置。
@@ -133,9 +135,23 @@ public class DdkEventAutoConfiguration {
         @Bean
         @ConditionalOnMissingBean
         EventMaintenance ddkEventMaintenance(ObjectProvider<FailedEventPublications> failed, ObjectProvider<CompletedEventPublications> completed,
-                ObjectProvider<IdempotentConsumer> inbox, DdkEventProperties properties, ObjectProvider<MaintenanceLock> lock) {
+                ObjectProvider<IdempotentConsumer> inbox, DdkEventProperties properties, ObjectProvider<MaintenanceLock> lock,
+                Environment environment) {
             return new EventMaintenance(failed.getIfAvailable(), completed.getIfAvailable(), inbox.getIfAvailable(), properties.getMaintenance(),
-                    lock.getIfAvailable(() -> MaintenanceLock.NONE));
+                    lock.getIfAvailable(() -> MaintenanceLock.NONE), withoutStaleness(environment));
+        }
+
+        /**
+         * 实例被杀时正在投递的发布停在这几个状态。旧的表结构不记录状态，没有完成的都算失败，不需要陈旧检测。
+         */
+        private static List<String> withoutStaleness(Environment environment) {
+            Binder binder = Binder.get(environment);
+            if (binder.bind("spring.modulith.events.jdbc.use-legacy-structure", Boolean.class).orElse(false)) {
+                return List.of();
+            }
+            return Stream.of("published", "processing", "resubmitted")
+                    .filter(state -> !binder.bind("spring.modulith.events.staleness." + state, Duration.class).isBound())
+                    .toList();
         }
 
         @Configuration(proxyBeanMethods = false)
