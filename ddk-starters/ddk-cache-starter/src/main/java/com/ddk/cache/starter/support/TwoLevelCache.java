@@ -1,5 +1,6 @@
 package com.ddk.cache.starter.support;
 
+import com.ddk.cache.starter.internal.FailedEvictions;
 import com.ddk.cache.starter.invalidation.CacheInvalidationPublisher;
 import com.ddk.cache.starter.metrics.CacheMetrics.AccessResult;
 import com.ddk.cache.starter.metrics.CacheMetrics;
@@ -34,6 +35,9 @@ import java.util.concurrent.locks.ReentrantLock;
  * <h2>Redis 故障</h2>
  * L2 的任何异常都被当作未命中处理并记录指标，不向业务抛出：缓存是优化手段，不该成为可用性单点。
  * 启用了 L1 的缓存在故障期间继续由 L1 提供服务。
+ * <p>
+ * 没能写进或删掉 L2 的条目，在 L2 里还是旧值。本实例记下它们，不再从 L2 读，并由 {@link #retryFailedEvictions} 补删。
+ * 记录只在内存里：补删成功之前进程退出，旧值会留到 L2 的过期时间。
  *
  * <h2>key</h2>
  * L1 和 L2 统一使用转换后的字符串 key。失效广播只能传字符串，
@@ -58,6 +62,8 @@ public class TwoLevelCache extends AbstractValueAdaptingCache {
     private final CacheMetrics metrics;
 
     private final boolean tenantScoped;
+
+    private final FailedEvictions failedEvictions = new FailedEvictions();
 
     /**
      * 没有 L1 时用于 {@code @Cacheable(sync = true)} 的进程内互斥，与 Spring 的 RedisCache 行为一致。
@@ -186,7 +192,9 @@ public class TwoLevelCache extends AbstractValueAdaptingCache {
     public void put(Object key, @Nullable Object value) {
         String cacheKey = toCacheKey(key);
         Object storeValue = toStoreValue(value);
-        remotePut(cacheKey, value);
+        if (!remotePut(cacheKey, value)) {
+            failedEvictions.add(cacheKey);
+        }
         if (local != null) {
             local.put(cacheKey, storeValue);
             publisher.publishEvict(getName(), cacheKey);
@@ -200,6 +208,7 @@ public class TwoLevelCache extends AbstractValueAdaptingCache {
             try {
                 remote.evict(cacheKey);
             } catch (RuntimeException e) {
+                failedEvictions.add(cacheKey);
                 remoteFailure("evict", e);
             }
         }
@@ -215,6 +224,7 @@ public class TwoLevelCache extends AbstractValueAdaptingCache {
             try {
                 remote.clear();
             } catch (RuntimeException e) {
+                failedEvictions.addAll();
                 remoteFailure("clear", e);
             }
         }
@@ -222,6 +232,42 @@ public class TwoLevelCache extends AbstractValueAdaptingCache {
             local.invalidateAll();
             publisher.publishClear(getName());
         }
+    }
+
+    /**
+     * 补删之前没能从 L2 删掉的条目，并再广播一次：其他实例可能在这期间把旧值从 L2 读回了 L1。由自动配置定时调用。
+     *
+     * @return 没有留下需要补删的条目时为 true
+     */
+    public boolean retryFailedEvictions() {
+        if (remote == null || failedEvictions.isEmpty()) {
+            return true;
+        }
+        try {
+            failedEvictions.retry(new FailedEvictions.Target() {
+
+                @Override
+                public void evict(String cacheKey) {
+                    remote.evict(cacheKey);
+                    if (local != null) {
+                        publisher.publishEvict(getName(), cacheKey);
+                    }
+                }
+
+                @Override
+                public void clear() {
+                    remote.clear();
+                    if (local != null) {
+                        publisher.publishClear(getName());
+                    }
+                }
+            });
+        } catch (RuntimeException e) {
+            log.debug("L2 cache [{}] is still unreachable, evictions stay pending", getName(), e);
+            return false;
+        }
+        log.info("L2 cache [{}] is reachable again; the evictions that failed meanwhile were made up for", getName());
+        return failedEvictions.isEmpty();
     }
 
     /**
@@ -267,7 +313,7 @@ public class TwoLevelCache extends AbstractValueAdaptingCache {
 
     @Nullable
     private Object remoteLookup(String cacheKey) {
-        if (remote == null) {
+        if (remote == null || failedEvictions.contains(cacheKey)) {
             return null;
         }
         try {
@@ -286,14 +332,19 @@ public class TwoLevelCache extends AbstractValueAdaptingCache {
         }
     }
 
-    private void remotePut(String cacheKey, @Nullable Object value) {
+    /**
+     * @return 没写进去时为 false，L2 里可能还是旧值
+     */
+    private boolean remotePut(String cacheKey, @Nullable Object value) {
         if (remote == null) {
-            return;
+            return true;
         }
         try {
             remote.put(cacheKey, value);
+            return true;
         } catch (RuntimeException e) {
             remoteFailure("put", e);
+            return false;
         }
     }
 
