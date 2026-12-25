@@ -94,10 +94,10 @@ The MCP starter stays a preview: Spring AI 2.1.1's MCP server still negotiates 2
 
 **Goal: consolidate what is there.** No new starters and no new features. The defects found since 1.0 were all in existing features, most of them in the event and projection starters, and several showed up only when two services share a database or two instances run at once. No date.
 
-- [ ] **One implementation per mechanism.** The table lookup at startup existed twice and the background schedule three times, so the same defect had to be fixed in each copy
-- [ ] **Tests with several services and instances.** Two services on one database server, a batch filled with publications that never succeed, one failing consumer in a group, Redis not answering while a lock is released
-- [ ] **A clearer event starter.** Its internals are split by what they do: publishing, RocketMQ, deduplication, maintenance and metrics. The module, its public API and its properties stay as they are
-- [ ] **Cheaper releases.** A shorter README, and a script that moves the version numbers in the documentation and checks that none was missed
+- [x] **One implementation per mechanism.** The table lookup at startup existed twice and the background schedule three times, so the same defect had to be fixed in each copy
+- [x] **Tests with several services and instances.** Two services on one database server, a batch filled with publications that never succeed, one failing consumer in a group, Redis not answering while a lock is released
+- [x] **A clearer event starter.** Its internals are split by what they do: publishing, RocketMQ, deduplication, maintenance and metrics. The module, its public API and its properties stay as they are
+- [x] **Cheaper releases.** A shorter README, and a script that moves the version numbers in the documentation and checks that none was missed
 
 The Spring Boot, Spring AI, Spring Modulith and Java versions stay on their current minor lines; patch updates continue.
 
