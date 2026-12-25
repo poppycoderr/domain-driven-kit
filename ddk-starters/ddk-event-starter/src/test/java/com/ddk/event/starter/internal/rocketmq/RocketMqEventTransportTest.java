@@ -110,23 +110,25 @@ class RocketMqEventTransportTest {
         CompletableFuture<?> result = transport.externalize(new OrderPaid("evt-1", 42L), RoutingTarget.forTarget("orders").andKey("42"));
 
         assertThat(result).isCompletedExceptionally();
-        assertThat(result.exceptionNow()).hasMessageContaining("FLUSH_SLAVE_TIMEOUT");
+        assertThat(result.exceptionNow()).hasRootCauseMessage("RocketMQ send to orders finished with FLUSH_SLAVE_TIMEOUT");
     }
 
     @Test
-    @DisplayName("发送时的异常与回调里的异常都让结果失败")
+    @DisplayName("发送时的异常与回调里的异常都让结果失败，并写明是哪个事件")
     void propagatesSendFailures() throws Exception {
         doThrow(new MQClientException("no route", null))
                 .when(producer).send(any(Message.class), any(MessageQueueSelector.class), any(), any(SendCallback.class));
-        CompletableFuture<?> thrown = transport.externalize(new OrderPaid("evt-1", 42L), RoutingTarget.forTarget("orders").andKey("42"));
-        assertThat(thrown.exceptionNow()).isInstanceOf(MQClientException.class);
+        CompletableFuture<?> thrown = transport.externalize(new OrderPaid("evt-1", 42L), RoutingTarget.forTarget("orders:paid").andKey("42"));
+        assertThat(thrown.exceptionNow()).hasMessageContaining("event order.paid [evt-1] to RocketMQ topic orders:paid")
+                .hasCauseInstanceOf(MQClientException.class);
 
         doAnswer(invocation -> {
             invocation.<SendCallback>getArgument(1).onException(new IllegalStateException("broker down"));
             return null;
         }).when(producer).send(any(Message.class), any(SendCallback.class));
         CompletableFuture<?> callback = transport.externalize("hello", RoutingTarget.forTarget("audit").withoutKey());
-        assertThat(callback.exceptionNow()).hasMessage("broker down");
+        assertThat(callback.exceptionNow()).hasMessageStartingWith("Sending a message to RocketMQ topic audit failed")
+                .hasRootCauseMessage("broker down");
     }
 
     private void answerWith(SendStatus status) throws Exception {
