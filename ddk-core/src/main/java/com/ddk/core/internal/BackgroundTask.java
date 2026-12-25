@@ -83,6 +83,25 @@ public final class BackgroundTask {
         }
     }
 
+    /**
+     * 不再开始新的定时轮次，并等待正在执行的那一轮结束。
+     *
+     * @return 到时间仍没有结束，或者等待时被中断，为 false；那一轮继续执行，不会被中断
+     */
+    public boolean stopAndWait(Duration atMost) {
+        ScheduledExecutorService scheduler = executor;
+        stop(false);
+        if (scheduler == null) {
+            return true;
+        }
+        try {
+            return scheduler.awaitTermination(atMost.toMillis(), TimeUnit.MILLISECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
+    }
+
     public boolean isRunning() {
         return executor != null;
     }

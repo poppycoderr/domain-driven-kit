@@ -27,6 +27,8 @@ import java.util.stream.Collectors;
  * <p>
  * 有租户的标记以系统操作者 {@value #OPERATOR_ID} 加该租户的身份刷新，结束后恢复线程原来的上下文；租户取自标记本身，
  * 不依赖发起变更的那个线程，重启或换实例接手时一样。没有租户的标记不设置操作者。
+ * <p>
+ * 停止时等正在刷新的那一条做完，不再领取下一条。不等的话，它的领取要到租约过期才失效，读模型在那之前停在旧数据。
  */
 public class RefreshWorker implements SmartLifecycle {
 
@@ -34,6 +36,8 @@ public class RefreshWorker implements SmartLifecycle {
      * 刷新时的操作者标识，会出现在审计字段里。
      */
     public static final String OPERATOR_ID = "ddk-projection";
+
+    private static final Duration STOP_TIMEOUT = Duration.ofSeconds(10);
 
     private static final Logger log = LoggerFactory.getLogger(RefreshWorker.class);
 
@@ -54,6 +58,8 @@ public class RefreshWorker implements SmartLifecycle {
     private final RefreshMetrics metrics;
 
     private final AtomicBoolean queued = new AtomicBoolean();
+
+    private volatile boolean stopping;
 
     private final BackgroundTask task = new BackgroundTask("ddk-projection", this::sweep, RefreshWorker::logFailure);
 
@@ -110,6 +116,9 @@ public class RefreshWorker implements SmartLifecycle {
         do {
             batch = pending.due(batchSize);
             for (PendingRefreshes.Pending item : batch) {
+                if (stopping) {
+                    return refreshed;
+                }
                 if (refresh(item)) {
                     refreshed++;
                 }
@@ -166,13 +175,18 @@ public class RefreshWorker implements SmartLifecycle {
         if (!task.isRunning()) {
             metrics.bind(projections.keySet(), pending);
         }
+        stopping = false;
         task.start(sweepInterval, sweepInterval);
         wake();
     }
 
     @Override
     public void stop() {
-        task.stop(false);
+        stopping = true;
+        if (!task.stopAndWait(STOP_TIMEOUT)) {
+            log.warn("A projection refresh did not finish within {}; if it does not finish at all, another worker takes it over when its lease of {} expires",
+                    STOP_TIMEOUT, leaseTime);
+        }
     }
 
     @Override
