@@ -71,24 +71,8 @@ public final class RocketMqEventTransport implements EventExternalizationTranspo
             }
             observation.stop();
         });
-        SendCallback callback = new SendCallback() {
-
-            @Override
-            public void onSuccess(SendResult sendResult) {
-                if (sendResult.getSendStatus() == SendStatus.SEND_OK) {
-                    result.complete(sendResult);
-                } else {
-                    result.completeExceptionally(new IllegalStateException(
-                            "RocketMQ send to " + message.getTopic() + " finished with " + sendResult.getSendStatus()));
-                }
-            }
-
-            @Override
-            public void onException(Throwable failure) {
-                result.completeExceptionally(failure);
-            }
-        };
         try {
+            SendCallback callback = completing(result, message.getTopic());
             if (key == null) {
                 producer.send(message, callback);
             } else {
@@ -101,6 +85,28 @@ public final class RocketMqEventTransport implements EventExternalizationTranspo
             result.completeExceptionally(e);
         }
         return result.exceptionallyCompose(failure -> CompletableFuture.failedFuture(new IllegalStateException(describe(message), failure)));
+    }
+
+    /**
+     * broker 没有确认成功的发送也算失败。
+     */
+    private static SendCallback completing(CompletableFuture<SendResult> result, String topic) {
+        return new SendCallback() {
+
+            @Override
+            public void onSuccess(SendResult sendResult) {
+                if (sendResult.getSendStatus() == SendStatus.SEND_OK) {
+                    result.complete(sendResult);
+                } else {
+                    result.completeExceptionally(new IllegalStateException("RocketMQ send to " + topic + " finished with " + sendResult.getSendStatus()));
+                }
+            }
+
+            @Override
+            public void onException(Throwable failure) {
+                result.completeExceptionally(failure);
+            }
+        };
     }
 
     /**
