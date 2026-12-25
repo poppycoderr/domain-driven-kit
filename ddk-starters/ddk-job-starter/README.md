@@ -26,7 +26,7 @@ instance B  @Scheduled fires ──► lock ddk:job-lock:<app>:<job>  held by A 
          port: 6379
    ```
 
-2. Add `@Scheduled(cron = "...")` and `@SchedulerLock(name = "closeExpiredOrders")` to a method in `adapter.job`. No `@EnableScheduling` is needed.
+2. Add `@Scheduled(cron = "...")` and `@SchedulerLock(name = "closeExpiredOrders", lockAtLeastFor = "5s")` to a method in `adapter.job`. No `@EnableScheduling` is needed.
 3. Check it: start two instances. Each round runs on one of them, and `redis-cli --scan --pattern 'ddk:job-lock:*'` shows the lock while it is held.
 
 ## Usage
@@ -47,7 +47,7 @@ public class OrderJobs {
     private final OrderService orders;
 
     @Scheduled(cron = "0 */5 * * * *")
-    @SchedulerLock(name = "closeExpiredOrders")
+    @SchedulerLock(name = "closeExpiredOrders", lockAtLeastFor = "5s")
     public void closeExpiredOrders() {
         orders.closeExpired();
     }
@@ -83,9 +83,9 @@ public void closeExpiredOrders() {
 | Setting | Meaning |
 |---|---|
 | `lockAtMostFor` | The lock expires after this time even if the instance died while holding it. Set it longer than the job normally takes; another instance can take over only after it expires |
-| `lockAtLeastFor` | The lock is kept at least this long even if the job finishes sooner. It stops a second instance with a slightly different clock from running the same round |
+| `lockAtLeastFor` | The lock is kept at least this long even if the job finishes sooner. Without it, a job that is done within milliseconds releases the lock before the timer of a second instance fires, and the same round runs twice. Set it to more than the clocks differ and less than the time between two rounds |
 
-Both have defaults under `ddk.job.lock.*` and can be set per job on `@SchedulerLock`. A job that outlives `lockAtMostFor` can overlap with the next run on another instance, so a job should still be safe to run twice.
+Both have defaults under `ddk.job.lock.*` and can be set per job on `@SchedulerLock`. The default of `at-least-for` is `0s`; startup lists the locked jobs that have no minimum of their own, unless the property is set explicitly. A job that outlives `lockAtMostFor` can overlap with the next run on another instance, so a job should still be safe to run twice.
 
 ## Without Redis
 
@@ -122,5 +122,5 @@ Locks then live in the memory of the current process. Jobs with the same name st
 | A job runs on every instance | The method has `@Scheduled` but no `@SchedulerLock` | Add `@SchedulerLock(name = ...)`; the optional rule `CommonArchRules.SCHEDULED_JOBS_MUST_BE_LOCKED` makes forgetting it a build failure |
 | A locked job fails every time it fires in a local environment | No Redis connection, so there is no `LockProvider` | Set `ddk.job.lock.store=local` for that single-instance environment |
 | The job's first query fails with `Multi-tenancy is enabled but OperatorContext has no tenant` | A job starts with no operator | Run it per tenant with `OperatorContext.runAs(...)`, see [Tenants](#tenants) |
-| The same round runs twice on two instances | The job took longer than `lockAtMostFor`, or the clocks differ | Raise `at-most-for`, set `at-least-for`, and keep the job safe to run twice |
+| The same round runs twice on two instances | The job finished before the second instance's timer fired and has no `lockAtLeastFor`, or it took longer than `lockAtMostFor` | Set `lockAtLeastFor`, raise `lockAtMostFor`, and keep the job safe to run twice |
 | `SCHEDULED_JOBS_MUST_RESIDE_IN_ADAPTER` fails | The job class is outside `adapter.job` | Move it there and let it call an application service |

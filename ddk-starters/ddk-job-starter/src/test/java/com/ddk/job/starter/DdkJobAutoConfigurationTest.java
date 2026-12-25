@@ -6,17 +6,23 @@ import net.javacrumbs.shedlock.core.LockProvider;
 import net.javacrumbs.shedlock.provider.redis.spring.RedisLockProvider;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.scheduling.annotation.ScheduledAnnotationBeanPostProcessor;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
 @DisplayName("定时任务 starter 自动装配")
+@ExtendWith(OutputCaptureExtension.class)
 class DdkJobAutoConfigurationTest {
 
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
@@ -62,6 +68,37 @@ class DdkJobAutoConfigurationTest {
                 .run(context -> assertThat(context)
                         .doesNotHaveBean(ScheduledAnnotationBeanPostProcessor.class)
                         .doesNotHaveBean(LockProvider.class));
+    }
+
+    @Test
+    @DisplayName("没有最短持锁时间的任务在启动时警告；注解上写了、没有锁、或者应用配置了默认值的不警告")
+    void warnsAboutJobsThatReleaseTheirLockAtOnce(CapturedOutput output) {
+        ApplicationContextRunner jobs = runner.withUserConfiguration(RedisConfiguration.class).withBean(Jobs.class);
+        jobs.run(context -> assertThat(context).hasNotFailed());
+        assertThat(output).contains("These jobs release their lock as soon as they finish: quick. ");
+
+        int warned = output.getAll().length();
+        jobs.withPropertyValues("ddk.job.lock.at-least-for=0s").run(context -> assertThat(context).hasNotFailed());
+        jobs.withPropertyValues("ddk.job.lock.at-least-for=5s").run(context -> assertThat(context).hasNotFailed());
+        jobs.withPropertyValues("ddk.job.lock.store=local").run(context -> assertThat(context).hasNotFailed());
+        assertThat(output.getAll().substring(warned)).doesNotContain("release their lock");
+    }
+
+    static class Jobs {
+
+        @Scheduled(cron = "0 0 0 1 1 *")
+        @SchedulerLock(name = "quick")
+        void quick() {
+        }
+
+        @Scheduled(cron = "0 0 0 1 1 *")
+        @SchedulerLock(name = "kept", lockAtLeastFor = "5s")
+        void kept() {
+        }
+
+        @Scheduled(cron = "0 0 0 1 1 *")
+        void everyInstance() {
+        }
     }
 
     @Configuration(proxyBeanMethods = false)

@@ -1,11 +1,13 @@
 package com.ddk.job.starter.config;
 
 import com.ddk.job.starter.internal.LocalLockProvider;
+import com.ddk.job.starter.internal.ShortLockCheck;
 import net.javacrumbs.shedlock.core.LockProvider;
 import net.javacrumbs.shedlock.provider.redis.spring.RedisLockProvider;
 import net.javacrumbs.shedlock.spring.annotation.EnableSchedulerLock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.config.ConfigurableListableBeanFactory;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
@@ -57,6 +59,20 @@ public class DdkJobAutoConfiguration {
         LockProvider ddkJobLockProvider(RedisConnectionFactory connectionFactory, DdkJobProperties properties, Environment environment) {
             String application = environment.getProperty("spring.application.name", "application");
             return new RedisLockProvider(connectionFactory, application, properties.getLock().getKeyPrefix());
+        }
+    }
+
+    /**
+     * 只在应用没有配置默认的最短持锁时间时检查：配置了，哪怕是 0，就是应用自己的选择。进程内的锁只用在单实例上，不检查。
+     */
+    @Configuration(proxyBeanMethods = false)
+    @ConditionalOnProperty(prefix = DdkJobProperties.PREFIX + ".lock", name = "at-least-for", matchIfMissing = true, havingValue = "unset")
+    @ConditionalOnProperty(prefix = DdkJobProperties.PREFIX + ".lock", name = "store", havingValue = "redis", matchIfMissing = true)
+    static class ShortLockCheckConfiguration {
+
+        @Bean
+        ShortLockCheck ddkShortLockCheck(ConfigurableListableBeanFactory beanFactory) {
+            return new ShortLockCheck(beanFactory);
         }
     }
 
