@@ -80,6 +80,55 @@ class BackgroundTaskTest {
         assertThat(interruptedByStop(false)).isFalse();
     }
 
+    @Test
+    @DisplayName("停止并等待：在时限内等到那一轮结束；到时间没有结束时返回 false，不中断它")
+    void waitsForTheCurrentRoundUpToALimit() throws InterruptedException {
+        CountDownLatch started = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        AtomicInteger finished = new AtomicInteger();
+        BackgroundTask task = new BackgroundTask("test", () -> {
+            started.countDown();
+            try {
+                release.await();
+                finished.incrementAndGet();
+            } catch (InterruptedException e) {
+                finished.set(-1);
+            }
+        }, e -> { });
+        assertThat(task.stopAndWait(Duration.ofSeconds(1))).as("not started").isTrue();
+
+        task.start(Duration.ZERO, NEVER);
+        started.await();
+        Thread.ofVirtual().start(() -> {
+            try {
+                Thread.sleep(200);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            release.countDown();
+        });
+        assertThat(task.stopAndWait(Duration.ofSeconds(20))).isTrue();
+        assertThat(finished).hasValue(1);
+
+        CountDownLatch blocked = new CountDownLatch(1);
+        CountDownLatch end = new CountDownLatch(1);
+        AtomicInteger interrupts = new AtomicInteger();
+        BackgroundTask slow = new BackgroundTask("slow", () -> {
+            blocked.countDown();
+            try {
+                end.await();
+            } catch (InterruptedException e) {
+                interrupts.incrementAndGet();
+            }
+        }, e -> { });
+        slow.start(Duration.ZERO, NEVER);
+        blocked.await();
+        assertThat(slow.stopAndWait(Duration.ofMillis(50))).isFalse();
+        assertThat(slow.isRunning()).isFalse();
+        end.countDown();
+        assertThat(interrupts).hasValue(0);
+    }
+
     private static boolean interruptedByStop(boolean interrupt) throws InterruptedException {
         CountDownLatch started = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);

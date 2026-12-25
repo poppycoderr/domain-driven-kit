@@ -86,6 +86,7 @@ Use a plain `@EventListener` so the mark joins the transaction that raised the e
 | The entry changes again while it is being refreshed | The mark survives that refresh and the entry is refreshed once more |
 | `refresh` throws | Retried with a doubling delay, up to `max-retry-delay`; the error is kept in `last_error` |
 | Several instances | An entry is claimed by one worker at a time; see below |
+| The application shuts down | The worker finishes the entry it is refreshing, for up to 10 seconds, and claims no other; the rest is free for other instances at once |
 | A worker pauses or dies mid-refresh | Its claim expires after `lease-time` and another worker takes over |
 
 `markDirty` outside a transaction writes the mark at once and refreshes immediately.
