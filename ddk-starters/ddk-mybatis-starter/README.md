@@ -74,6 +74,11 @@ ddk:
 
 The tenant comes from the operator in `OperatorContext`, which the [web starter](../ddk-web-starter) sets per request through your `OperatorResolver`. Jobs and message listeners set it with `OperatorContext.runAs(Operator.of("system", tenantId), ...)`. A single statement that has to cross tenants is marked with `@InterceptorIgnore(tenantLine = "true")`.
 
+The tenant condition is part of the SQL, so it protects nothing that answers without running SQL. Decide on two other settings when you turn it on; startup warns while they are unset:
+
+- `ddk.cache.tenant-scoped=true`: a cached result of one tenant is otherwise returned to the others, see the [cache starter](../ddk-cache-starter#tenants).
+- `ddk.concurrency.tenant-scoped=true`: `@Idempotent` otherwise rejects a request because another tenant used the same key, see the [concurrency starter](../ddk-concurrency-starter#tenants).
+
 ### Data scope
 
 ```yaml
@@ -91,7 +96,9 @@ DataScopeResolver dataScopeResolver(RoleService roles) {
 }
 ```
 
-Statements on the listed tables get `(dept_id IN (...) OR create_by = ?)`. `DataScope.all()` leaves them unchanged and `DataScope.none()` adds `1 = 0`. Inserts are not restricted. Mark a single statement with `@InterceptorIgnore(dataPermission = "true")` to exempt it.
+Statements on the listed tables get `(dept_id IN (...) OR create_by = ?)`. `DataScope.all()` leaves them unchanged and `DataScope.none()` adds `1 = 0`. Inserts are not restricted. Mark a single statement with `@InterceptorIgnore(dataPermission = "true")` to exempt it. IDs in a `DataScope` are strings, whatever the column type: `DataScope.ofGroups(List.of("10", "20"))`.
+
+**Do not cache methods that read a listed table.** A cache hit runs no SQL, so the result goes to every caller, whatever rows they may see. `ddk.cache.tenant-scoped` separates tenants, not users. Cache only what everyone in the tenant may read, or put the operator into the key.
 
 ## Configuration
 

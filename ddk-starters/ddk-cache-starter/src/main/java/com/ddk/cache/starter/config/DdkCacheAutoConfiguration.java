@@ -6,6 +6,7 @@ import com.ddk.cache.starter.internal.EvictionRetry;
 import com.ddk.cache.starter.internal.JitteredTtlFunction;
 import com.ddk.cache.starter.internal.MicrometerCacheMetrics;
 import com.ddk.cache.starter.internal.RedisCacheInvalidationPublisher;
+import com.ddk.cache.starter.internal.SharedEntriesCheck;
 import com.ddk.cache.starter.internal.SlowRedisTimeout;
 import com.ddk.cache.starter.invalidation.CacheInvalidationPublisher;
 import com.ddk.cache.starter.metrics.CacheMetrics;
@@ -34,6 +35,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.ImportRuntimeHints;
+import org.springframework.core.env.Environment;
 import org.springframework.data.redis.cache.BatchStrategies;
 import org.springframework.data.redis.cache.RedisCacheConfiguration;
 import org.springframework.data.redis.cache.RedisCacheManager;
@@ -89,7 +91,9 @@ public class DdkCacheAutoConfiguration {
                                         ObjectProvider<RedisSerializer<Object>> valueSerializer,
                                         ObjectProvider<CacheInvalidationPublisher> publisher,
                                         ObjectProvider<CacheMetrics> metrics,
-                                        BeanFactory beanFactory) {
+                                        BeanFactory beanFactory,
+                                        Environment environment) {
+        SharedEntriesCheck.warn(environment);
         RedisConnectionFactory factory = connectionFactory.getIfAvailable();
         Function<String, Cache> remote = null;
         if (factory == null) {
