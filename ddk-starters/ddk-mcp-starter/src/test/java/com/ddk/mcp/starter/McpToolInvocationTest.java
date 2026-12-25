@@ -67,7 +67,7 @@ class McpToolInvocationTest {
         McpSchema.CallToolResult result = call("create_order", Map.of("name", " "));
 
         assertThat(result.isError()).isTrue();
-        assertThat(text(result)).contains("VALIDATION_ERROR: name:");
+        assertThat(text(result)).startsWith("VALIDATION_ERROR: name:").containsOnlyOnce("VALIDATION_ERROR");
         assertThat(OrderTools.created).doesNotContain(" ");
     }
 
@@ -76,7 +76,7 @@ class McpToolInvocationTest {
         McpSchema.CallToolResult result = call("get_order", Map.of("id", 404));
 
         assertThat(result.isError()).isTrue();
-        assertThat(text(result)).contains("ORDER_NOT_FOUND: order 404 does not exist");
+        assertThat(text(result).strip()).isEqualTo("ORDER_NOT_FOUND: order 404 does not exist");
     }
 
     @Test
