@@ -1,6 +1,7 @@
 package com.ddk.event.starter.internal.rocketmq;
 
 import com.ddk.event.starter.internal.EventObservations;
+import com.ddk.event.starter.internal.publish.IntegrationEventRouting;
 import io.micrometer.observation.Observation;
 import org.apache.rocketmq.client.producer.DefaultMQProducer;
 import org.apache.rocketmq.client.producer.MessageQueueSelector;
@@ -99,7 +100,18 @@ public final class RocketMqEventTransport implements EventExternalizationTranspo
         } catch (Exception e) {
             result.completeExceptionally(e);
         }
-        return result;
+        return result.exceptionallyCompose(failure -> CompletableFuture.failedFuture(new IllegalStateException(describe(message), failure)));
+    }
+
+    /**
+     * Spring 与 Modulith 记录投递失败时只写异常，不写是哪个事件，所以由异常说明。
+     */
+    private static String describe(Message message) {
+        String type = message.getUserProperty(IntegrationEventRouting.EVENT_TYPE_HEADER);
+        String id = message.getUserProperty(IntegrationEventRouting.EVENT_ID_HEADER);
+        String destination = message.getTags() == null ? message.getTopic() : message.getTopic() + ":" + message.getTags();
+        return "Sending " + (type == null ? "a message" : "event " + type) + (id == null ? "" : " [" + id + "]") + " to RocketMQ topic "
+                + destination + " failed; its publication stays incomplete and can be resubmitted";
     }
 
     Message message(String destination, @Nullable String key, Object payload) {
