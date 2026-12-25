@@ -260,4 +260,92 @@ class TwoLevelCacheTest {
         assertThat(remote.get("42").get()).isEqualTo("alice");
         assertThat(cache.isTenantScoped()).isFalse();
     }
+
+    /**
+     * 清除没到 Redis：旧值还在 L2。本实例不能再把它读回来，Redis 恢复后要补删，并让其他实例丢掉读回的旧值。
+     */
+    @Test
+    void aFailedEvictionIsNotReadBackAndIsMadeUpFor() {
+        SwitchableCache redis = new SwitchableCache("users");
+        TwoLevelCache cache = cache(true, redis);
+        cache.put("1", "alice");
+        publisher.messages.clear();
+
+        redis.down = true;
+        cache.evict("1");
+        assertThat(cache.retryFailedEvictions()).as("still unreachable").isFalse();
+
+        redis.down = false;
+        assertThat(redis.get("1").get()).as("the old value is still in Redis").isEqualTo("alice");
+        assertThat(cache.get("1")).as("and must not come back").isNull();
+
+        assertThat(cache.retryFailedEvictions()).isTrue();
+        assertThat(redis.get("1")).isNull();
+        assertThat(publisher.messages).containsExactly("evict users 1", "evict users 1");
+        cache.put("1", "bob");
+        cache.evictLocal("1");
+        assertThat(cache.get("1").get()).as("read from Redis again").isEqualTo("bob");
+    }
+
+    @Test
+    void aFailedPutAndAFailedClearAreMadeUpFor() {
+        SwitchableCache redis = new SwitchableCache("users");
+        TwoLevelCache cache = cache(false, redis);
+        cache.put("1", "alice");
+        cache.put("2", "bob");
+
+        redis.down = true;
+        cache.put("1", "carol");
+        redis.down = false;
+        assertThat(cache.get("1")).as("the old value must not be served").isNull();
+        assertThat(cache.get("2").get()).as("other entries are not affected").isEqualTo("bob");
+        assertThat(cache.retryFailedEvictions()).isTrue();
+        assertThat(redis.get("1")).isNull();
+
+        redis.down = true;
+        cache.clear();
+        redis.down = false;
+        assertThat(cache.get("2")).isNull();
+        assertThat(cache.retryFailedEvictions()).isTrue();
+        assertThat(redis.get("2")).isNull();
+    }
+
+    private static final class SwitchableCache extends ConcurrentMapCache {
+
+        private volatile boolean down;
+
+        SwitchableCache(String name) {
+            super(name);
+        }
+
+        private void check() {
+            if (down) {
+                throw new RedisConnectionFailureException("down");
+            }
+        }
+
+        @Override
+        protected Object lookup(Object key) {
+            check();
+            return super.lookup(key);
+        }
+
+        @Override
+        public void put(Object key, Object value) {
+            check();
+            super.put(key, value);
+        }
+
+        @Override
+        public void evict(Object key) {
+            check();
+            super.evict(key);
+        }
+
+        @Override
+        public void clear() {
+            check();
+            super.clear();
+        }
+    }
 }

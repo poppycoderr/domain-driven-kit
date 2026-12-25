@@ -2,6 +2,7 @@ package com.ddk.cache.starter.config;
 
 import com.ddk.cache.starter.internal.CacheInvalidationListener;
 import com.ddk.cache.starter.internal.CacheRuntimeHints;
+import com.ddk.cache.starter.internal.EvictionRetry;
 import com.ddk.cache.starter.internal.JitteredTtlFunction;
 import com.ddk.cache.starter.internal.MicrometerCacheMetrics;
 import com.ddk.cache.starter.internal.RedisCacheInvalidationPublisher;
@@ -99,6 +100,15 @@ public class DdkCacheAutoConfiguration {
                 RedisCacheConfiguration.defaultCacheConfig().getConversionService(),
                 publisher.getIfAvailable(() -> CacheInvalidationPublisher.NOOP),
                 metrics.getIfAvailable(() -> CacheMetrics.NOOP));
+    }
+
+    /**
+     * 应用换掉了 {@code CacheManager} 时没有可以补删的缓存。
+     */
+    @Bean
+    @ConditionalOnBean(DdkCacheManager.class)
+    EvictionRetry ddkCacheEvictionRetry(DdkCacheManager cacheManager) {
+        return new EvictionRetry(cacheManager);
     }
 
     /**
