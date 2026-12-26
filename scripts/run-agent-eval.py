@@ -17,6 +17,7 @@ import argparse
 import datetime
 import hashlib
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -52,12 +53,21 @@ def load_task(task_id):
     return task
 
 
-def overlay(source, target):
+def overlay(source, target, context=None):
+    """Copies the files over the target. With a context, their layers move into a package of that name: a.b.domain becomes a.b.<context>.domain."""
+    layers = r"(" + re.escape(PACKAGE) + r")([./])(?=(?:adapter|application|domain|infrastructure)\b)"
     for path in sorted(source.rglob("*")):
-        if path.is_file():
-            destination = target / path.relative_to(source)
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(path, destination)
+        if not path.is_file():
+            continue
+        name = path.relative_to(source).as_posix()
+        if context and path.suffix == ".java":
+            name = re.sub(layers.replace(r"\.", "/"), r"\1\2" + context + r"\2", name)
+            text = re.sub(layers, r"\1\2" + context + r"\2", path.read_text(encoding="utf-8"))
+            (target / name).parent.mkdir(parents=True, exist_ok=True)
+            (target / name).write_text(text, encoding="utf-8")
+            continue
+        (target / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(path, target / name)
 
 
 def apply_seed(task, project):
@@ -66,7 +76,7 @@ def apply_seed(task, project):
     if seed:
         seed_task = load_task(seed)
         apply_seed(seed_task, project)
-        overlay(seed_task["dir"] / "reference", project)
+        overlay(seed_task["dir"] / "reference", project, task.get("seed_context"))
     if (task["dir"] / "start").is_dir():
         overlay(task["dir"] / "start", project)
 
