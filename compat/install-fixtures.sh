@@ -1,27 +1,30 @@
 #!/usr/bin/env bash
-# Copies the fixtures that compat/generator wrote for a release into the test resources of the modules that read them.
+# Adds a release to the compatibility fixtures. A file is stored only when it differs from what the release before it wrote.
 # Usage: compat/install-fixtures.sh X.Y.Z   (after: cd compat/generator && mvn -Dddk.version=X.Y.Z compile exec:java)
 set -euo pipefail
 VERSION=${1:?usage: compat/install-fixtures.sh X.Y.Z}
-ROOT=$(cd "$(dirname "$0")/.." && pwd)
-FROM="$ROOT/compat/generator/target/compat/$VERSION"
+cd "$(dirname "$0")"
+FROM="generator/target/compat/$VERSION"
+TO="shared/resources/compat"
 [ -d "$FROM" ] || { echo "No generated fixtures in $FROM; run the generator with -Dddk.version=$VERSION first" >&2; exit 1; }
+! grep -qxF "$VERSION" "$TO/releases.txt" || { echo "$VERSION is already listed; fixtures of a release are not regenerated" >&2; exit 1; }
 
-install() { # module file...
-    local module=$1; shift
-    local to="$ROOT/ddk-starters/$module/src/test/resources/compat/$VERSION"
-    # Fixtures of a release are written once and never regenerated
-    [ ! -e "$to" ] || { echo "$to already exists; fixtures of a release are not regenerated" >&2; exit 1; }
-    mkdir -p "$to"
-    for file in "$@"; do
-        cp "$FROM/$file" "$to/$file"
-        echo "  $module/src/test/resources/compat/$VERSION/$file"
-    done
-}
+# Generations and event IDs are random, so they do not count as a difference
+comparable() { sed -E 's/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/UUID/g' "$1"; }
 
-echo "Installing the fixtures of $VERSION:"
-install ddk-event-starter rocketmq-message.json outbox-publication.json processed-message-table.json
-install ddk-projection-starter projection-pending-table.sql
-install ddk-redis-starter redis.json
-install ddk-cache-starter redis.json
-install ddk-concurrency-starter lock-key.txt concurrency-keys.json
+for name in rocketmq-message.json outbox-publication.json processed-message-table.json projection-pending-table.sql redis.json lock-key.txt \
+        concurrency-keys.json; do
+    [ -f "$FROM/$name" ] || { echo "The generator did not write $name" >&2; exit 1; }
+    latest=""
+    while read -r release; do
+        [ ! -f "$TO/$release/$name" ] || latest="$TO/$release/$name"
+    done < "$TO/releases.txt"
+    if [ -n "$latest" ] && [ "$(comparable "$latest")" = "$(comparable "$FROM/$name")" ]; then
+        echo "  $name: as in $latest"
+    else
+        mkdir -p "$TO/$VERSION"
+        cp "$FROM/$name" "$TO/$VERSION/$name"
+        echo "  $name: DIFFERS, stored for $VERSION"
+    fi
+done
+echo "$VERSION" >> "$TO/releases.txt"
