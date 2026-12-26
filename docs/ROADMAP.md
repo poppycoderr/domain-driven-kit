@@ -3,10 +3,10 @@
 [简体中文](./ROADMAP.zh-CN.md)
 
 <p align="center">
-  <img src="./assets/diagrams/ddk-roadmap.en.svg" alt="DDK roadmap" />
+  <img src="../assets/diagrams/ddk-roadmap.en.svg" alt="DDK roadmap" />
 </p>
 
-This roadmap has four parts: **what is supported today** and how well each part is verified, **the next release**, **the latest release**, and a **pool of candidates** without order or dates. What earlier releases delivered is summarized under [History](#history) and listed in full in the [changelog](./CHANGELOG.md).
+This roadmap has four parts: **what is supported today** and how well each part is verified, **the next release**, **the latest release**, and a **pool of candidates** without order or dates. What earlier releases delivered is summarized under [History](#history) and listed in full in the [changelog](../CHANGELOG.md).
 
 ## Positioning
 

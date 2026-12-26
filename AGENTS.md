@@ -37,10 +37,10 @@ Integration tests for the cache starter use Testcontainers and need a running Do
 | `ddk-examples/*` | Runnable reference applications |
 | `evals/` | Coding-agent evaluation set: tasks on generated projects with hidden grader tests and reference solutions; see `evals/README.md` |
 | `monitoring/` | Grafana dashboard and Prometheus alert rules for the starters' metrics; `promtool` tests and a check of the dashboard in a real Grafana run in CI |
-| `COMPATIBILITY.md` | What stays compatible between releases and what 1.0 freezes |
+| `docs/COMPATIBILITY.md` | What stays compatible between releases and what 1.0 freezes |
 | `SECURITY.md` | Reporting vulnerabilities privately |
-| `SUPPORT.md` | Maintenance, versions that get fixes, tested platforms, rolling back |
-| `RELEASING.md` | How a release is tagged, signed and published to Maven Central (maintainer only) |
+| `docs/SUPPORT.md` | Maintenance, versions that get fixes, tested platforms, rolling back |
+| `docs/RELEASING.md` | How a release is tagged, signed and published to Maven Central (maintainer only) |
 | `scripts/` | `ddk.sh` installer and its test (`test-ddk.sh`), the API baseline installer, the BOM and test report checks, the release version setter, the documentation version setter and check, the Maven Central quota check and the release checksum check, the native image smoke test, the Grafana dashboard check, the agent evaluation runner, and the diagram translation script |
 
 ## Conventions
@@ -50,7 +50,7 @@ Integration tests for the cache starter use Testcontainers and need a running Do
 - **Java layering in examples and archetypes**: `*Request` / `*Response` in their own files with `static from(...)`; rich domain model with no public setters; explicit `@PathVariable("id")` and `@RequestParam(value = "...")`
 - **Diagrams**: the Chinese SVGs in `assets/diagrams` are the source; regenerate English variants with `python3 scripts/translate-diagrams.py assets/diagrams`
 - **Changelog**: add user-visible changes to the `[Unreleased]` section of `CHANGELOG.md`
-- **Compatibility**: `COMPATIBILITY.md` lists what stays compatible between releases. Beyond the Java API this covers `ddk.*` property names, message headers, table schemas, Redis keys and error codes, so a change to any of them needs a rolling-upgrade path. The tests under `src/test/resources/compat/<version>/` read data that a released version produced (see `compat/README.md`); a change that breaks one of them is a deliberate break, never a fixture to regenerate. Do not make an existing ArchGuard rule stricter; add a new rule instead
+- **Compatibility**: `docs/COMPATIBILITY.md` lists what stays compatible between releases. Beyond the Java API this covers `ddk.*` property names, message headers, table schemas, Redis keys and error codes, so a change to any of them needs a rolling-upgrade path. The compatibility tests read data that released versions produced (see `compat/README.md`); a change that breaks one of them is a deliberate break, never a fixture to regenerate. Do not make an existing ArchGuard rule stricter; add a new rule instead
 
 ## Git mode
 

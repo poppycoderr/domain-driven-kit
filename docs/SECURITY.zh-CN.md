@@ -1,6 +1,6 @@
 # 安全
 
-[English](./SECURITY.md)
+[English](../SECURITY.md)
 
 ## 报告漏洞
 
@@ -14,4 +14,4 @@
 
 ## 校验下载的构件
 
-Maven 中央仓库上的构件用 DDK 的发布密钥签名，GitHub Release 上的 jar 附有构建来源证明。两者的校验方法见 README 的[校验构件](./README.zh-CN.md#校验构件)。
+Maven 中央仓库上的构件用 DDK 的发布密钥签名，GitHub Release 上的 jar 附有构建来源证明。两者的校验方法见 README 的[校验构件](../README.zh-CN.md#校验构件)。

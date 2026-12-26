@@ -73,7 +73,7 @@ CI 在每次改动时检查这一点：japicmp 把每个模块与上一个发布
 
 改动其中任何一项，都要给出滚动发布的过渡办法：新旧实例必须能同时运行，否则升级指南要写明不能，以及该怎么做。表结构的变化由 starter 自动处理，或者附带迁移 SQL。
 
-这些契约用已发布版本实际产生的数据测试：[`compat/`](./compat/README.md) 里有一个生成器，它从 Maven 中央仓库拉取一个已发布的 DDK 版本来运行；各模块读取那个版本的 fixture，并检查自己写出的数据仍然一样。japicmp 不检查 JSON、SQL、Redis 值和消息内容。
+这些契约用已发布版本实际产生的数据测试：[`compat/`](../compat/README.md) 里有一个生成器，它从 Maven 中央仓库拉取一个已发布的 DDK 版本来运行；各模块读取那个版本的 fixture，并检查自己写出的数据仍然一样。japicmp 不检查 JSON、SQL、Redis 值和消息内容。
 
 ### 架构规则
 
@@ -97,7 +97,7 @@ CI 在每次改动时检查这一点：japicmp 把每个模块与上一个发布
 |---|---|---|
 | 稳定类型的 [Java API](#java-api) | 每次改动都用 japicmp 和上一个发布版本比较 | 继承来的库方法（见[平台](#平台)） |
 | [配置](#配置)：`ddk.*` 的名称和默认值、`Ddk*AutoConfiguration` 的类名、应用的 Bean 替换 DDK 的 | 各 starter 的装配测试 | 属性改名没有自动检查，靠评审 |
-| [数据与传输格式](#数据与传输格式)：事件消息头和消息体、去重消费方的身份、投影和去重两张表、Outbox 的内容、Redis key 和值、缓存失效消息 | [`compat/`](./compat/README.md) 下 0.10.0 以来每个版本的 fixture，每次构建都读取并按同样方式写回；0.10 → 0.11 两个版本同时运行的演练，以及 0.11 → 0.12、0.12.1 → 1.0.0-RC1（25 项检查）的升级与回退演练 | 0.10.0 之前的版本没有 fixture；Outbox 表本身属于 Spring Modulith |
+| [数据与传输格式](#数据与传输格式)：事件消息头和消息体、去重消费方的身份、投影和去重两张表、Outbox 的内容、Redis key 和值、缓存失效消息 | [`compat/`](../compat/README.md) 下 0.10.0 以来每个版本的 fixture，每次构建都读取并按同样方式写回；0.10 → 0.11 两个版本同时运行的演练，以及 0.11 → 0.12、0.12.1 → 1.0.0-RC1（25 项检查）的升级与回退演练 | 0.10.0 之前的版本没有 fixture；Outbox 表本身属于 Spring Modulith |
 | HTTP：`ApiResponse`、`CommonError` 的错误码和状态码、链路 ID 响应头 | Web 和 tracer starter 的测试 | |
 | [架构规则](#架构规则)：已有规则不变严 | 每条规则都有 fixture | |
 | [平台](#平台)：最低 Java 21、Spring Boot 4 系列、固定版本的库 | CI 在 Java 21 和 25 上运行 | |
@@ -145,4 +145,4 @@ CI 在每次改动时检查这一点：japicmp 把每个模块与上一个发布
 
 ## 1.0 之前
 
-0.x 阶段，次版本可能破坏本页的任何内容。每一项破坏都列在 [CHANGELOG](./CHANGELOG.md) 的 **Breaking** 下，迁移步骤见[升级指南](https://domaindrivenkit.com/ddk/upgrade)；API 检查照常运行，所以不会有无意的破坏。补丁版本从不破坏兼容。
+0.x 阶段，次版本可能破坏本页的任何内容。每一项破坏都列在 [CHANGELOG](../CHANGELOG.md) 的 **Breaking** 下，迁移步骤见[升级指南](https://domaindrivenkit.com/ddk/upgrade)；API 检查照常运行，所以不会有无意的破坏。补丁版本从不破坏兼容。

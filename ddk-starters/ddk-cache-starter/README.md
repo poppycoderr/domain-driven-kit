@@ -99,7 +99,7 @@ ddk:
 - The scope separates tenants, not users. With the MyBatis starter's [data scope](../ddk-mybatis-starter#data-scope), do not cache methods that read a controlled table: a hit returns rows the caller may not see.
 - Startup warns when `ddk.mybatis.tenant.enabled` is on and `ddk.cache.tenant-scoped` is not set. Set it to `false` if no cache holds tenant data.
 - Keep shared data unscoped. Scoping it gives every tenant its own copy, and an eviction made while serving one tenant leaves the other copies stale until their TTL.
-- Off by default, because key formats are part of the [compatibility contract](../../COMPATIBILITY.md). Turning it on starts with empty caches: the old entries are no longer read and expire with their TTL.
+- Off by default, because key formats are part of the [compatibility contract](../../docs/COMPATIBILITY.md). Turning it on starts with empty caches: the old entries are no longer read and expire with their TTL.
 
 ## Design decisions
 
