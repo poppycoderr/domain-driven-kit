@@ -1,16 +1,14 @@
 package com.ddk.cache.starter.internal;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.env.Environment;
 
 /**
  * 缓存命中时不执行方法，方法里的 SQL 带着的租户条件和数据权限条件也就不起作用。两者开着而缓存不区分条目时在启动时说明：
  * 这样的配置不报错，结果是把一个租户或一个用户的数据交给另一个。
  */
+@Slf4j
 public final class SharedEntriesCheck {
-
-    private static final Logger log = LoggerFactory.getLogger(SharedEntriesCheck.class);
 
     private SharedEntriesCheck() {
     }

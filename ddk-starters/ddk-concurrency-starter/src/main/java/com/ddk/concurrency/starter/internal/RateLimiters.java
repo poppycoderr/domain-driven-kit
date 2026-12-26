@@ -1,5 +1,6 @@
 package com.ddk.concurrency.starter.internal;
 
+import lombok.RequiredArgsConstructor;
 import org.redisson.api.RRateLimiter;
 import org.redisson.api.RateType;
 import org.redisson.api.RedissonClient;
@@ -11,16 +12,12 @@ import java.time.Duration;
  * <p>
  * 阈值是 key 名的一部分：改了注解上的次数或窗口，新版本用的是新的 key，不会沿用 Redis 里旧的配置；旧 key 在闲置两个窗口后过期。
  */
+@RequiredArgsConstructor
 public class RateLimiters {
 
     private final RedissonClient redisson;
 
     private final String keyPrefix;
-
-    public RateLimiters(RedissonClient redisson, String keyPrefix) {
-        this.redisson = redisson;
-        this.keyPrefix = keyPrefix;
-    }
 
     public boolean tryAcquire(String scope, String key, long limit, Duration period) {
         RRateLimiter limiter = redisson.getRateLimiter(name(scope, key, limit, period));

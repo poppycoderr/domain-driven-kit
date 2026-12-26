@@ -16,8 +16,7 @@ import com.ddk.mybatis.starter.internal.AuditMetaObjectHandler;
 import com.ddk.mybatis.starter.internal.MybatisRuntimeHints;
 import com.ddk.mybatis.starter.internal.OperatorDataScopeHandler;
 import com.ddk.mybatis.starter.internal.OperatorTenantLineHandler;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
@@ -26,7 +25,6 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ImportRuntimeHints;
-
 
 /**
  * MyBatis-Plus 自动配置
@@ -37,14 +35,12 @@ import org.springframework.context.annotation.ImportRuntimeHints;
  *
  * @author Elijah Du
  */
+@Slf4j
 @AutoConfiguration
 @ConditionalOnClass(MybatisPlusInterceptor.class)
 @EnableConfigurationProperties(DdkMybatisProperties.class)
 @ImportRuntimeHints(MybatisRuntimeHints.class)
 public class DdkMybatisAutoConfiguration {
-
-    private static final Logger log = LoggerFactory.getLogger(DdkMybatisAutoConfiguration.class);
-
 
     /**
      * 注册映射器注册表。

@@ -4,6 +4,7 @@ import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationRegistry;
 import io.micrometer.observation.transport.ReceiverContext;
 import io.micrometer.observation.transport.SenderContext;
+import lombok.RequiredArgsConstructor;
 
 import java.util.Map;
 import java.util.function.BiConsumer;
@@ -16,6 +17,7 @@ import java.util.function.Supplier;
  * 处理方的观测再从消息头里取出来接上，一次业务请求经过几个上下文仍然是同一条链路；同时每次发送和处理都计入指标。
  * 应用里没有 {@link ObservationRegistry} 时这些调用什么都不做。
  */
+@RequiredArgsConstructor
 public final class EventObservations {
 
     public static final String PUBLISH = "ddk.event.publish";
@@ -29,10 +31,6 @@ public final class EventObservations {
     private static final String GROUP = "messaging.consumer.group.name";
 
     private final ObservationRegistry registry;
-
-    public EventObservations(ObservationRegistry registry) {
-        this.registry = registry;
-    }
 
     /**
      * 开始一次发送。链路上下文在这一步经 {@code headers} 写进消息头，所以要在消息真正发出之前调用；调用方在发送结束时停止返回的观测。

@@ -5,9 +5,8 @@ import com.ddk.concurrency.starter.internal.ConcurrencyAdvisingPostProcessor;
 import com.ddk.concurrency.starter.internal.ConcurrencyInterceptor;
 import com.ddk.concurrency.starter.internal.RateLimiters;
 import com.ddk.concurrency.starter.internal.RequestRegistry;
+import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RedissonClient;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
@@ -34,12 +33,11 @@ import java.time.Duration;
         "org.redisson.spring.starter.RedissonAutoConfigurationV2",
         "org.redisson.spring.starter.RedissonAutoConfigurationV4"
 })
+@Slf4j
 @ConditionalOnClass(RedissonClient.class)
 @ConditionalOnProperty(prefix = DdkConcurrencyProperties.PREFIX, name = "enabled", matchIfMissing = true)
 @EnableConfigurationProperties(DdkConcurrencyProperties.class)
 public class DdkConcurrencyAutoConfiguration {
-
-    private static final Logger log = LoggerFactory.getLogger(DdkConcurrencyAutoConfiguration.class);
 
     /**
      * 后置处理器很早就被实例化，所以声明为 static，并且只依赖 {@link Environment}，不连带初始化配置属性类和 Redis 客户端。

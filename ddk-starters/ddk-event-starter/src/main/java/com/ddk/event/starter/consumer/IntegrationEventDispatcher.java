@@ -3,9 +3,8 @@ package com.ddk.event.starter.consumer;
 import com.ddk.event.starter.inbox.IdempotentConsumer;
 import com.ddk.event.starter.internal.EventObservations;
 import io.micrometer.observation.ObservationRegistry;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.util.HashMap;
@@ -18,6 +17,7 @@ import java.util.Map;
  * DDK 自带的 RocketMQ 消费者和进程内转发都调用它；接入其他消息中间件时，在自己的监听器里调用 {@link #dispatch} 即可复用
  * 消息体解析、消息头读取、去重，以及链路的接续：发布方写进消息头的链路上下文在这里取出，处理过程接在同一条链路上。
  */
+@Slf4j
 public class IntegrationEventDispatcher {
 
     public static final String EVENT_ID_HEADER = "ddk-event-id";
@@ -32,8 +32,6 @@ public class IntegrationEventDispatcher {
      * 在事件租户里处理时的操作者标识，见 {@link IntegrationEventConsumer#runInEventTenant()}。
      */
     public static final String OPERATOR_ID = "ddk-event";
-
-    private static final Logger log = LoggerFactory.getLogger(IntegrationEventDispatcher.class);
 
     private final List<IntegrationEventConsumer<?>> consumers;
 

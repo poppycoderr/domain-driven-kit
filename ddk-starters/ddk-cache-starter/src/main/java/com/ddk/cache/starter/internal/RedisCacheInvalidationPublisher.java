@@ -1,6 +1,7 @@
 package com.ddk.cache.starter.internal;
 
 import com.ddk.cache.starter.invalidation.CacheInvalidationPublisher;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import tools.jackson.core.JacksonException;
@@ -16,6 +17,7 @@ import java.util.UUID;
  *
  * @author Elijah Du
  */
+@RequiredArgsConstructor
 @Slf4j
 public class RedisCacheInvalidationPublisher implements CacheInvalidationPublisher {
 
@@ -23,12 +25,6 @@ public class RedisCacheInvalidationPublisher implements CacheInvalidationPublish
     private final ObjectMapper objectMapper;
     private final String channel;
     private final String origin = UUID.randomUUID().toString();
-
-    public RedisCacheInvalidationPublisher(StringRedisTemplate redisTemplate, ObjectMapper objectMapper, String channel) {
-        this.redisTemplate = redisTemplate;
-        this.objectMapper = objectMapper;
-        this.channel = channel;
-    }
 
     public String origin() {
         return origin;

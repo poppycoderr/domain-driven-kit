@@ -3,6 +3,7 @@ package com.ddk.event.starter.internal.rocketmq;
 import com.ddk.event.starter.consumer.IntegrationEventConsumer;
 import com.ddk.event.starter.consumer.IntegrationEventDispatcher;
 import com.ddk.event.starter.consumer.UndeliverableEventHandler;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.rocketmq.client.consumer.DefaultMQPushConsumer;
 import org.apache.rocketmq.client.consumer.listener.ConsumeConcurrentlyStatus;
 import org.apache.rocketmq.client.consumer.listener.ConsumeOrderlyStatus;
@@ -12,8 +13,6 @@ import org.apache.rocketmq.client.exception.MQClientException;
 import org.apache.rocketmq.common.consumer.ConsumeFromWhere;
 import org.apache.rocketmq.common.message.MessageExt;
 import org.jspecify.annotations.Nullable;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.context.SmartLifecycle;
 
 import java.time.Clock;
@@ -36,9 +35,8 @@ import java.util.Set;
  * 收到的消息交给 {@link MessageProcessor} 处理，失败了几次由 {@link QueueFailures} 记着。
  * 设置了失败上限又是并发消费时，把 RocketMQ 的重投上限设成同一个数，消息先到这里，再轮到死信队列。
  */
+@Slf4j
 public class RocketMqEventConsumers implements SmartLifecycle {
-
-    private static final Logger log = LoggerFactory.getLogger(RocketMqEventConsumers.class);
 
     static final int STUCK_AFTER = MessageProcessor.STUCK_AFTER;
 

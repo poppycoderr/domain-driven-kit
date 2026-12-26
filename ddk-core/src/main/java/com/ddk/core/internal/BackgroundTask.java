@@ -1,5 +1,6 @@
 package com.ddk.core.internal;
 
+import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 
 import java.time.Duration;
@@ -15,6 +16,7 @@ import java.util.function.Consumer;
  * {@link ScheduledExecutorService} 的定时任务抛出任何异常后就不再被调度。这里捕获每一轮的异常，{@link Error} 也不例外，
  * 交给 {@code onFailure} 记录，下一轮照常执行。
  */
+@RequiredArgsConstructor
 public final class BackgroundTask {
 
     private final String threadName;
@@ -24,12 +26,6 @@ public final class BackgroundTask {
     private final Consumer<Throwable> onFailure;
 
     private volatile @Nullable ScheduledExecutorService executor;
-
-    public BackgroundTask(String threadName, Runnable round, Consumer<Throwable> onFailure) {
-        this.threadName = threadName;
-        this.round = round;
-        this.onFailure = onFailure;
-    }
 
     /**
      * 已经在运行时什么也不做；停止之后可以再次启动。

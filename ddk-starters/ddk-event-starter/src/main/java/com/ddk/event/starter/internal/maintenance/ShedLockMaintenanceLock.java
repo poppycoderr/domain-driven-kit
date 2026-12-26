@@ -1,5 +1,6 @@
 package com.ddk.event.starter.internal.maintenance;
 
+import lombok.RequiredArgsConstructor;
 import net.javacrumbs.shedlock.core.DefaultLockingTaskExecutor;
 import net.javacrumbs.shedlock.core.LockConfiguration;
 import net.javacrumbs.shedlock.core.LockProvider;
@@ -13,6 +14,7 @@ import java.time.Instant;
  * 用应用里的 ShedLock {@link LockProvider} 互斥（ddk-job-starter 提供的就是一个）。{@code LockProvider} 可能由别的自动配置在之后注册，
  * 所以第一次使用时才去取；没有时退化为不加锁。
  */
+@RequiredArgsConstructor
 public class ShedLockMaintenanceLock implements MaintenanceLock {
 
     static final String LOCK_NAME = "ddk-event-maintenance";
@@ -22,11 +24,6 @@ public class ShedLockMaintenanceLock implements MaintenanceLock {
     private final Duration interval;
 
     private volatile @Nullable DefaultLockingTaskExecutor executor;
-
-    public ShedLockMaintenanceLock(ObjectProvider<LockProvider> providers, Duration interval) {
-        this.providers = providers;
-        this.interval = interval;
-    }
 
     /**
      * 锁最多持有十个间隔（实例在维护中途宕机时，之后由别的实例接手），最少持有半个间隔（时钟稍有偏差的实例不会紧接着再做一轮）。

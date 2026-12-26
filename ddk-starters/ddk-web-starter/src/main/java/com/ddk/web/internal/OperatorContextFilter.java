@@ -7,6 +7,7 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
@@ -16,13 +17,10 @@ import java.io.IOException;
  * <p>
  * 请求线程来自线程池，不清除的话上一个请求的操作者会留给下一个请求。
  */
+@RequiredArgsConstructor
 public class OperatorContextFilter extends OncePerRequestFilter {
 
     private final OperatorResolver resolver;
-
-    public OperatorContextFilter(OperatorResolver resolver) {
-        this.resolver = resolver;
-    }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)

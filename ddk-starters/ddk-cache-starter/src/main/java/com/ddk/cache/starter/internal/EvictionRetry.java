@@ -3,8 +3,8 @@ package com.ddk.cache.starter.internal;
 import com.ddk.cache.starter.support.DdkCacheManager;
 import com.ddk.cache.starter.support.TwoLevelCache;
 import com.ddk.core.internal.BackgroundTask;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.SmartLifecycle;
 
 import java.time.Duration;
@@ -12,9 +12,9 @@ import java.time.Duration;
 /**
  * 每秒检查一次各个缓存有没有需要补删的条目。没有时只看内存里的集合，不访问 Redis。
  */
+@RequiredArgsConstructor
+@Slf4j
 public class EvictionRetry implements SmartLifecycle {
-
-    private static final Logger log = LoggerFactory.getLogger(EvictionRetry.class);
 
     private static final Duration INTERVAL = Duration.ofSeconds(1);
 
@@ -22,10 +22,6 @@ public class EvictionRetry implements SmartLifecycle {
 
     private final BackgroundTask task = new BackgroundTask("ddk-cache-eviction-retry", this::retry,
             e -> log.warn("Could not make up for failed cache evictions, will try again", e));
-
-    public EvictionRetry(DdkCacheManager cacheManager) {
-        this.cacheManager = cacheManager;
-    }
 
     private void retry() {
         for (String name : cacheManager.getCacheNames()) {

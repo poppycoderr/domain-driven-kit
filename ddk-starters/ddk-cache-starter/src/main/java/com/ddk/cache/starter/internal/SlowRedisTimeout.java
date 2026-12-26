@@ -1,7 +1,6 @@
 package com.ddk.cache.starter.internal;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
 import org.springframework.util.ClassUtils;
@@ -12,9 +11,8 @@ import java.time.Duration;
  * Redis 停机时，缓存的每次读写都要等满命令超时才退回到方法本身。Lettuce 的默认值是 60 秒，请求会一直占着线程，
  * 看上去是应用停止响应，所以在启动时提醒。
  */
+@Slf4j
 public final class SlowRedisTimeout {
-
-    private static final Logger log = LoggerFactory.getLogger(SlowRedisTimeout.class);
 
     private static final Duration ACCEPTABLE = Duration.ofSeconds(10);
 

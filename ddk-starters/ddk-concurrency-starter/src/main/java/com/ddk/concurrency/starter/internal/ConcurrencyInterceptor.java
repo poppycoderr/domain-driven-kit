@@ -8,11 +8,10 @@ import com.ddk.core.context.Operator;
 import com.ddk.core.context.OperatorContext;
 import com.ddk.core.exception.DuplicateRequestException;
 import com.ddk.core.exception.RateLimitedException;
+import lombok.extern.slf4j.Slf4j;
 import org.aopalliance.intercept.MethodInterceptor;
 import org.aopalliance.intercept.MethodInvocation;
 import org.jspecify.annotations.Nullable;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.aop.support.AopUtils;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.convert.DurationStyle;
@@ -32,9 +31,8 @@ import java.util.concurrent.atomic.AtomicReference;
  * 按租户区分时，防重复和限流的 key 前面加上 {@code @<租户>:}，没有租户的调用用 {@code -:}。没有租户时不失败：这两个注解只拒绝调用，
  * 不返回数据，共用一份登记和额度不会把一个租户的数据交给另一个租户，而登录这类匿名接口仍然需要限流。聚合锁不区分租户，聚合标识本身就唯一。
  */
+@Slf4j
 public class ConcurrencyInterceptor implements MethodInterceptor {
-
-    private static final Logger log = LoggerFactory.getLogger(ConcurrencyInterceptor.class);
 
     private final ObjectProvider<AggregateLocks> locks;
 
