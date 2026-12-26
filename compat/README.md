@@ -18,7 +18,7 @@ mvn -Dddk.version=0.10.0 compile exec:java    # writes target/compat/0.10.0/
 | `concurrency-keys.json` | the default scope of `@Idempotent` and `@RateLimit`, and the Redis keys they register | `ConcurrencyKeyCompatibilityTest` |
 | `redis.json` | a value through the Redis starter's serializer, the cache invalidation messages, an aggregate lock key | `RedisValueCompatibilityTest`, `CacheMessageCompatibilityTest`, `LockKeyCompatibilityTest` (as `lock-key.txt`) |
 
-The fixtures live in the module that owns each format, under `src/test/resources/compat/<version>/`, one directory per release. Each test runs once for every release directory it finds, and checks both directions: the current code reads what that release wrote, and writes the same thing, so an old instance can read it too. A missing file in a release directory fails the test that reads it.
+The fixtures live in `shared/resources/compat/` and are on the test class path of every starter. `releases.txt` lists the releases that were checked, oldest first. Most releases write exactly what the one before them wrote, so a file is stored only under the release that changed it, and `Releases.read(version, file)` returns the nearest one at or before that version. Random IDs do not count as a change. Each test runs once for every listed release and checks both directions: the current code reads what that release wrote, and writes the same thing, so an old instance can read it too.
 
 A change that has to break one of them is a deliberate break: it goes under **Breaking** in the changelog with a rolling-upgrade path, and the test records which releases differ and how, as `ConcurrencyKeyCompatibilityTest` does for the default scope of 0.10.0. Every other release must match the current code exactly.
 
@@ -30,7 +30,7 @@ The fixtures of a release are generated once, from its artifacts on Maven Centra
 cd compat/generator
 mvn -Dddk.version=X.Y.Z compile exec:java      # writes target/compat/X.Y.Z/
 cd ../..
-compat/install-fixtures.sh X.Y.Z                 # copies each file into the modules that read it, refuses to overwrite
+compat/install-fixtures.sh X.Y.Z                 # lists the release, and stores the files that differ from the release before it
 ```
 
-The build passes the API baseline (`api.baseline.version` in the root pom) to the tests, and they fail when that release has no fixtures. Moving the baseline to a new release therefore needs its fixtures in the same change.
+The build passes the API baseline (`api.baseline.version` in the root pom) to the tests, and they fail when that release is not listed. Moving the baseline to a new release therefore needs this step in the same change.
