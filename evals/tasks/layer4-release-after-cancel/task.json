@@ -1,4 +1,6 @@
 {
   "archetype": "ddk-layer4-archetype",
+  "seed": "layer4-place-order",
+  "seed_context": "sales",
   "summary": "Two bounded contexts in one service: stock may be released only when the order, which belongs to the other context, has been cancelled"
 }

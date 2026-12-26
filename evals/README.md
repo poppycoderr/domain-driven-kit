@@ -19,7 +19,7 @@ It changes no library code and is not part of a release. CI checks only that the
 
 A task directory holds:
 
-- `task.json`: the archetype, the task it starts from (`seed`), and other tasks whose graders must still pass (`also_grade`);
+- `task.json`: the archetype, the task it starts from (`seed`), the package its layers move into when the task needs them as one context among several (`seed_context`), and other tasks whose graders must still pass (`also_grade`);
 - `start/`: optional files laid over the generated project before the agent starts, for a task whose starting point is not another task's solution;
 - `prompt.md`: what the agent gets, in the language of the generated project;
 - `grader/`: hidden tests, copied into `src/test/java/com/acme/order/eval/` after the agent has finished. They test the HTTP contract and the few type names that the prompt states;
@@ -69,7 +69,7 @@ Agents are not deterministic. Run each task several times before drawing a concl
 
 `layer4-order-points` also collects evidence for a decision DDK has not made yet: whether to add a rule about changing two aggregates in one transaction. Any design that keeps the contract passes, including a refund made by an event subscriber after the cancellation commits. For each run, note from the diff where the points are spent and refunded: in the order's application service in the same transaction, in an `@EventListener` in the same transaction, after commit, or through an integration event, and whether the order holds a reference to the member object instead of its ID. The reference solution changes both aggregates in one transaction in `OrderService`; it is one way to pass, not the recommended design.
 
-`layer4-release-after-cancel` is the evidence that the domain catalog in the [roadmap](../ROADMAP.md) waits for: every other task has a single context. For each run, note how the inventory context learns that an order was cancelled: through a query that the sales context exposes, through an event, by injecting the sales context's repository, which no rule forbids, or by reading its table. A run that fails because the agent did not see the boundary speaks for a catalog.
+`layer4-release-after-cancel` is the evidence that the domain catalog in the [roadmap](../docs/ROADMAP.md) waits for: every other task has a single context. For each run, note how the inventory context learns that an order was cancelled: through a query that the sales context exposes, through an event, by injecting the sales context's repository, which no rule forbids, or by reading its table. A run that fails because the agent did not see the boundary speaks for a catalog.
 
 ## Adding a task
 
