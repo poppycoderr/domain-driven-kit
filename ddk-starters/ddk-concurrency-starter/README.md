@@ -105,7 +105,7 @@ RedissonClient redissonClient(DataRedisConnectionDetails details) {
 }
 ```
 
-To answer 503 instead of 500, add the case to your own exception handler. DDK keeps 500 in 1.x, because error codes and their statuses are part of the [compatibility contract](../../COMPATIBILITY.md):
+To answer 503 instead of 500, add the case to your own exception handler. DDK keeps 500 in 1.x, because error codes and their statuses are part of the [compatibility contract](../../docs/COMPATIBILITY.md):
 
 ```java
 @RestControllerAdvice
@@ -230,7 +230,7 @@ With `ddk.concurrency.tenant-scoped=true`, `@Idempotent` and `@RateLimit` put th
 - A call without a tenant uses `-:` in place of `@<tenant>:` and shares one registration space and one quota with every other call without a tenant. It does not fail: these annotations only reject calls and return no data, and endpoints without a signed-in user, such as a login, still need a rate limit.
 - A tenant id with a colon or a control character fails, because `@a:b:c` could be tenant `a` or tenant `a:b`.
 - `@AggregateLock` is not affected. An aggregate id identifies one aggregate, and two tenants that lock the same id only wait for each other. When ids are only unique within a tenant, put the tenant into `id`.
-- Off by default, because key formats are part of the [compatibility contract](../../COMPATIBILITY.md). During the rolling deployment that turns it on, old and new instances use different keys, so a request retried across them can run twice; turn it on when duplicate submits are rare, or drain the old instances first.
+- Off by default, because key formats are part of the [compatibility contract](../../docs/COMPATIBILITY.md). During the rolling deployment that turns it on, old and new instances use different keys, so a request retried across them can run twice; turn it on when duplicate submits are rare, or drain the old instances first.
 
 `ddk-example-inventory` runs with `--spring.profiles.active=tenant` to show this: sales channels are the tenants, request ids and availability quotas are per channel, and the stock is shared.
 

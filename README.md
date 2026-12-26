@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-    <b>English</b> · <a href="./README.zh-CN.md">简体中文</a> · <a href="https://domaindrivenkit.com/ddk/">Documentation (Chinese)</a> · <a href="./ROADMAP.md">Roadmap</a>
+    <b>English</b> · <a href="./README.zh-CN.md">简体中文</a> · <a href="https://domaindrivenkit.com/ddk/">Documentation (Chinese)</a> · <a href="./docs/ROADMAP.md">Roadmap</a>
 </p>
 
 ---
@@ -75,7 +75,7 @@ jMolecules and DDK do not conflict, but DDK has no adapter for it either. `ddk-c
 
 DDK is on Maven Central under the groupId `com.domaindrivenkit` from 0.10.0 on. Requirements: JDK 21+, Maven 3.9+, Spring Boot 4.2.x.
 
-**1.3.0** is out: DDK is built on Spring Boot 4.2, Spring AI 2.1 and Spring Modulith 2.2. When upgrading from 1.2.x, move the Spring Boot parent to 4.2 together with the DDK version; no migration is needed. Since 1.0, breaking changes come only in a major release, as [COMPATIBILITY.md](./COMPATIBILITY.md) describes. The [upgrade guide](https://domaindrivenkit.com/ddk/upgrade) covers every step, including from 0.12.
+**1.3.0** is out: DDK is built on Spring Boot 4.2, Spring AI 2.1 and Spring Modulith 2.2. When upgrading from 1.2.x, move the Spring Boot parent to 4.2 together with the DDK version; no migration is needed. Since 1.0, breaking changes come only in a major release, as [COMPATIBILITY.md](./docs/COMPATIBILITY.md) describes. The [upgrade guide](https://domaindrivenkit.com/ddk/upgrade) covers every step, including from 0.12.
 
 Generate a four-layer service (`ddk-layer3-archetype` for three layers):
 
@@ -152,7 +152,7 @@ Without `DDK_REF` it uses the newest release. `DDK_REF=v0.9.0` picks a specific 
 
 ## Modules
 
-DDK is maintained by one person and follows semantic versioning since 1.0: breaking changes come only in a major release, each listed in the [changelog](./CHANGELOG.md). [COMPATIBILITY.md](./COMPATIBILITY.md) says what stays compatible between releases, [SUPPORT.md](./SUPPORT.md) which versions get fixes and how to roll back, and the [support status](./ROADMAP.md#support-status) how each module is verified.
+DDK is maintained by one person and follows semantic versioning since 1.0: breaking changes come only in a major release, each listed in the [changelog](./CHANGELOG.md). [COMPATIBILITY.md](./docs/COMPATIBILITY.md) says what stays compatible between releases, [SUPPORT.md](./docs/SUPPORT.md) which versions get fixes and how to roll back, and the [support status](./docs/ROADMAP.md#support-status) how each module is verified.
 
 <p align="center">
     <img src="./assets/diagrams/ddk-module-map.en.svg" alt="DDK module map" />
@@ -238,7 +238,7 @@ A violation fails the build. See [`ddk-examples/ddk-example-user`](./ddk-example
     <img src="./assets/diagrams/ddk-roadmap.en.svg" alt="DDK roadmap" />
 </p>
 
-[ROADMAP.md](./ROADMAP.md) has the plan for the next release, the candidate pool and the theme of every release; the [changelog](./CHANGELOG.md) lists what changed in each.
+[ROADMAP.md](./docs/ROADMAP.md) has the plan for the next release, the candidate pool and the theme of every release; the [changelog](./CHANGELOG.md) lists what changed in each.
 
 ## Documentation
 

@@ -3,10 +3,10 @@
 [English](./ROADMAP.md)
 
 <p align="center">
-  <img src="./assets/diagrams/ddk-roadmap.svg" alt="DDK roadmap" />
+  <img src="../assets/diagrams/ddk-roadmap.svg" alt="DDK roadmap" />
 </p>
 
-这份路线图分四部分：**现在支持什么**、各部分验证到什么程度；**下一个版本**；**最新版本**；以及没有顺序和日期的**候选池**。已发布版本做了什么，概要见[历史](#历史)，完整内容见 [CHANGELOG](./CHANGELOG.md)。
+这份路线图分四部分：**现在支持什么**、各部分验证到什么程度；**下一个版本**；**最新版本**；以及没有顺序和日期的**候选池**。已发布版本做了什么，概要见[历史](#历史)，完整内容见 [CHANGELOG](../CHANGELOG.md)。
 
 ## 定位
 

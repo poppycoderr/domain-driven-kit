@@ -7,14 +7,15 @@ All notable changes to Domain Driven Kit are documented here. The format follows
 DDK follows [Semantic Versioning](https://semver.org/) with the usual 0.x caveat:
 
 - **0.x**: a minor release (`0.1` → `0.2`) may contain breaking changes, and every one is listed under **Breaking** below. Patch releases (`0.1.0` → `0.1.1`) never break. The [upgrade guide](https://domaindrivenkit.com/ddk/upgrade) lists what to do for each minor release, including schema migrations and behavior changes that are not API breaks.
-- **1.0 onwards**: breaking changes only in major releases. The parts that [COMPATIBILITY.md](./COMPATIBILITY.md#experimental-in-10) lists as experimental in 1.0, the previews among them, may change in a minor release; such a change is listed under **Changed** and marked as a preview change.
-- Releases are tagged `vX.Y.Z` and published as [GitHub Releases](https://github.com/poppycoderr/domain-driven-kit/releases). From 0.10.0 on they are also on Maven Central under `com.domaindrivenkit`; earlier releases (groupId `com.ddk`) and snapshots are installed locally with [`scripts/ddk.sh`](./scripts/ddk.sh). [COMPATIBILITY.md](./COMPATIBILITY.md) says what each kind of release may change.
+- **1.0 onwards**: breaking changes only in major releases. The parts that [COMPATIBILITY.md](./docs/COMPATIBILITY.md#experimental-in-10) lists as experimental in 1.0, the previews among them, may change in a minor release; such a change is listed under **Changed** and marked as a preview change.
+- Releases are tagged `vX.Y.Z` and published as [GitHub Releases](https://github.com/poppycoderr/domain-driven-kit/releases). From 0.10.0 on they are also on Maven Central under `com.domaindrivenkit`; earlier releases (groupId `com.ddk`) and snapshots are installed locally with [`scripts/ddk.sh`](./scripts/ddk.sh). [COMPATIBILITY.md](./docs/COMPATIBILITY.md) says what each kind of release may change.
 - A release candidate, such as `1.0.0-RC1`, is tagged `vX.Y.Z-RCn` and published like a release, but as a GitHub pre-release. Maven orders it before the final version. It has a section of its own below, and the next candidate or the final release lists only what changed since
 
 ## [Unreleased]
 
 ### Changed
 
+- The compatibility, support, releasing and roadmap documents moved from the root of the repository to `docs/`.
 - ArchGuard's hint for the layering rules fits the class it is given for. A class outside every layer that uses a type from one, typically a shared package that hands one context's repository to another, was told to move repository calls out of controllers. It is now told to move into its context's layer, or to use the other context's integration events or an exposed query.
 - With multi-tenancy on, startup warns until `ddk.cache.tenant-scoped` and `ddk.concurrency.tenant-scoped` are set to a value. By default a cached result of one tenant is returned to the others, and two tenants cannot use the same idempotency key. With the data scope on, startup says that cached results are not narrowed to the caller's rows.
 - The MCP starter's README and the examples take IDs as strings. MCP clients written in JavaScript round snowflake IDs passed as numbers, and the tool then finds nothing.
@@ -112,7 +113,7 @@ A security release. It fixes a way to inject SQL through the row-level data scop
 
 ## [1.0.0] - 2026-11-13
 
-DDK 1.0. The contract in [COMPATIBILITY.md](./COMPATIBILITY.md) now holds: breaking changes only in a major release, checked by the API check against the last release and by the compatibility fixtures of every release since 0.10.0. The MCP and tracer starters and the projection SPI stay previews and may change in a 1.x minor release. The published code is the same as [1.0.0-RC1](#100-rc1---2026-11-11), whose section below lists the four breaking changes from 0.12 and the [upgrade guide](https://domaindrivenkit.com/ddk/upgrade) the steps; from 1.0.0-RC1 only the version changes. The candidate period was ended early without an outside trial, as recorded in COMPATIBILITY.md.
+DDK 1.0. The contract in [COMPATIBILITY.md](./docs/COMPATIBILITY.md) now holds: breaking changes only in a major release, checked by the API check against the last release and by the compatibility fixtures of every release since 0.10.0. The MCP and tracer starters and the projection SPI stay previews and may change in a 1.x minor release. The published code is the same as [1.0.0-RC1](#100-rc1---2026-11-11), whose section below lists the four breaking changes from 0.12 and the [upgrade guide](https://domaindrivenkit.com/ddk/upgrade) the steps; from 1.0.0-RC1 only the version changes. The candidate period was ended early without an outside trial, as recorded in COMPATIBILITY.md.
 
 ### Changed
 
@@ -120,7 +121,7 @@ DDK 1.0. The contract in [COMPATIBILITY.md](./COMPATIBILITY.md) now holds: break
 
 ## [1.0.0-RC1] - 2026-11-11
 
-The first release candidate of 1.0. From 1.0 on, the contract in [COMPATIBILITY.md](./COMPATIBILITY.md) holds: breaking changes only in a major release, checked by the API check against the last release and by the compatibility fixtures of every release since 0.10.0. Before the freeze, four things change that could not change afterwards: `ddk-seata-starter` is removed, `ObjectMapper` is renamed to `BeanMapper`, `EnumMapper` rejects an unknown value instead of returning `null`, and `Operator` becomes a final class with the same API. The MCP and tracer starters and the projection SPI are previews in 1.0 and may still change in a 1.x minor release. This candidate includes the security fixes of 0.12.1. It stays a candidate for at least two weeks, until it has been tried in a project outside this repository; the [upgrade guide](https://domaindrivenkit.com/ddk/upgrade) lists the steps from 0.12, and reports go to the [issue tracker](https://github.com/poppycoderr/domain-driven-kit/issues).
+The first release candidate of 1.0. From 1.0 on, the contract in [COMPATIBILITY.md](./docs/COMPATIBILITY.md) holds: breaking changes only in a major release, checked by the API check against the last release and by the compatibility fixtures of every release since 0.10.0. Before the freeze, four things change that could not change afterwards: `ddk-seata-starter` is removed, `ObjectMapper` is renamed to `BeanMapper`, `EnumMapper` rejects an unknown value instead of returning `null`, and `Operator` becomes a final class with the same API. The MCP and tracer starters and the projection SPI are previews in 1.0 and may still change in a 1.x minor release. This candidate includes the security fixes of 0.12.1. It stays a candidate for at least two weeks, until it has been tried in a project outside this repository; the [upgrade guide](https://domaindrivenkit.com/ddk/upgrade) lists the steps from 0.12, and reports go to the [issue tracker](https://github.com/poppycoderr/domain-driven-kit/issues).
 
 
 ### Breaking
@@ -175,7 +176,7 @@ The last minor release before 1.0. It carries out the decisions that the 1.0 fre
 
 ### Added
 
-- Native images verified for the concurrency, Redis, cache and projection starters, and for listeners that run through Spring Modulith's JDBC publication registry: CI builds a second example, `ddk-example-inventory`, against Redis and smoke-tests it. [SUPPORT.md](./SUPPORT.md#graalvm-native-images) lists what is checked
+- Native images verified for the concurrency, Redis, cache and projection starters, and for listeners that run through Spring Modulith's JDBC publication registry: CI builds a second example, `ddk-example-inventory`, against Redis and smoke-tests it. [SUPPORT.md](./docs/SUPPORT.md#graalvm-native-images) lists what is checked
 - `ddk-concurrency-starter` registers, ahead of time, the reflection that the key expressions of `@AggregateLock`, `@Idempotent` and `@RateLimit` need on a native image: the parameter types of the annotated methods, as for JSON binding. Applications no longer register them
 - `ddk.event.publications.sample.age`, the seconds since the publication counts were last sampled, and the properties `ddk.event.metrics.publications.enabled` and `ddk.event.metrics.publications.interval`
 - `CommonError.REQUEST_CANCELLED`, answered with 503, and a `503` response in the error contract that the web starter adds to the API docs
@@ -207,7 +208,7 @@ Settling the contracts that 1.0 will freeze. COMPATIBILITY.md now names the data
 
 ### Added
 
-- GraalVM native images, verified module by module: `ddk-mybatis-starter` registers the reflection that MyBatis-Plus and the default snowflake ID generator need, and CI builds `ddk-example-user` as a native image and smoke-tests it. `ddk-core`, `ddk-mybatis`, the web, MyBatis and MCP starters, and in-application domain events are verified; [SUPPORT.md](./SUPPORT.md#graalvm-native-images) lists the rest
+- GraalVM native images, verified module by module: `ddk-mybatis-starter` registers the reflection that MyBatis-Plus and the default snowflake ID generator need, and CI builds `ddk-example-user` as a native image and smoke-tests it. `ddk-core`, `ddk-mybatis`, the web, MyBatis and MCP starters, and in-application domain events are verified; [SUPPORT.md](./docs/SUPPORT.md#graalvm-native-images) lists the rest
 
 ### Changed
 

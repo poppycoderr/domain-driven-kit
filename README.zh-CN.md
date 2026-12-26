@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-    <a href="./README.md">English</a> · <b>简体中文</b> · <a href="https://domaindrivenkit.com/ddk/">文档站</a> · <a href="./ROADMAP.zh-CN.md">开发计划</a>
+    <a href="./README.md">English</a> · <b>简体中文</b> · <a href="https://domaindrivenkit.com/ddk/">文档站</a> · <a href="./docs/ROADMAP.zh-CN.md">开发计划</a>
 </p>
 
 ---
@@ -75,7 +75,7 @@ jMolecules 和 DDK 不冲突，但 DDK 也没有为它做适配。`ddk-core` 只
 
 DDK 从 0.10.0 起发布在 Maven 中央仓库，groupId 是 `com.domaindrivenkit`。环境要求：JDK 21+、Maven 3.9+、Spring Boot 4.2.x。
 
-**1.3.0** 已发布：DDK 基于 Spring Boot 4.2、Spring AI 2.1 和 Spring Modulith 2.2 构建。从 1.2.x 升级时，把 Spring Boot 父 pom 和 DDK 版本一起改，不需要迁移。1.0 起破坏性变更只出现在主版本，见 [COMPATIBILITY.zh-CN.md](./COMPATIBILITY.zh-CN.md)。每一步升级（包括从 0.12）见[升级指南](https://domaindrivenkit.com/ddk/upgrade)。
+**1.3.0** 已发布：DDK 基于 Spring Boot 4.2、Spring AI 2.1 和 Spring Modulith 2.2 构建。从 1.2.x 升级时，把 Spring Boot 父 pom 和 DDK 版本一起改，不需要迁移。1.0 起破坏性变更只出现在主版本，见 [COMPATIBILITY.zh-CN.md](./docs/COMPATIBILITY.zh-CN.md)。每一步升级（包括从 0.12）见[升级指南](https://domaindrivenkit.com/ddk/upgrade)。
 
 生成一个四层架构服务（三层用 `ddk-layer3-archetype`）：
 
@@ -152,7 +152,7 @@ curl -fsSL https://raw.githubusercontent.com/poppycoderr/domain-driven-kit/main/
 
 ## 模块
 
-DDK 由个人维护，1.0 起遵守语义化版本：破坏性变更只出现在主版本，每一项都记录在 [CHANGELOG](./CHANGELOG.md) 里。[COMPATIBILITY.zh-CN.md](./COMPATIBILITY.zh-CN.md) 写明版本之间保持哪些兼容，[SUPPORT.zh-CN.md](./SUPPORT.zh-CN.md) 写明哪些版本会得到修复、怎么回退，[路线图的支持状态](./ROADMAP.zh-CN.md#支持状态)写明每个模块经过哪些验证。
+DDK 由个人维护，1.0 起遵守语义化版本：破坏性变更只出现在主版本，每一项都记录在 [CHANGELOG](./CHANGELOG.md) 里。[COMPATIBILITY.zh-CN.md](./docs/COMPATIBILITY.zh-CN.md) 写明版本之间保持哪些兼容，[SUPPORT.zh-CN.md](./docs/SUPPORT.zh-CN.md) 写明哪些版本会得到修复、怎么回退，[路线图的支持状态](./docs/ROADMAP.zh-CN.md#支持状态)写明每个模块经过哪些验证。
 
 <p align="center">
     <img src="./assets/diagrams/ddk-module-map.svg" alt="DDK module map" />
@@ -238,7 +238,7 @@ class ArchitectureTest {
     <img src="./assets/diagrams/ddk-roadmap.svg" alt="DDK roadmap" />
 </p>
 
-[ROADMAP.zh-CN.md](./ROADMAP.zh-CN.md) 写明下一个版本的计划、候选池和每个版本的主题；每个版本的变更见 [CHANGELOG](./CHANGELOG.md)。
+[ROADMAP.zh-CN.md](./docs/ROADMAP.zh-CN.md) 写明下一个版本的计划、候选池和每个版本的主题；每个版本的变更见 [CHANGELOG](./CHANGELOG.md)。
 
 ## 文档
 

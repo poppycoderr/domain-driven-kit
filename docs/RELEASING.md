@@ -141,7 +141,7 @@ When the monthly limit is reached, keep the validated deployment and press **Pub
 ## 4. After the release
 
 1. **Next snapshot.** A pull request moves every module, the BOM's `ddk.version` and the snapshot examples in the archetype READMEs to the next `-SNAPSHOT`, sets `api.baseline.version` in the root pom to the release, and empties the `api-check` excludes.
-2. **Compatibility fixtures.** In the same pull request as the next snapshot: run `compat/generator` with `-Dddk.version=X.Y.Z` against the published artifacts, then `compat/install-fixtures.sh X.Y.Z` puts each file under the modules' `src/test/resources/compat/X.Y.Z/`, next to the earlier releases. The compatibility tests run once per release directory, and fail when `api.baseline.version` names a release without fixtures (see `compat/README.md`).
+2. **Compatibility fixtures.** In the same pull request as the next snapshot: run `compat/generator` with `-Dddk.version=X.Y.Z` against the published artifacts, then `compat/install-fixtures.sh X.Y.Z` lists the release and stores the files that differ from what the release before it wrote. The compatibility tests run once per listed release, and fail when `api.baseline.version` names one that is not listed (see `compat/README.md`).
 3. **Docs.** In the same pull request: `scripts/docs-version.py X.Y.Z --site <codesphere checkout>` moves the version in the commands and snippets, here and on the documentation site; CI fails while the READMEs name another version than `api.baseline.version`. Write by hand what a script cannot: the sentence about the release in both READMEs, both roadmaps, the roadmap diagram, and the site's home page and upgrade guide.
 
 ## 5. Release candidates

@@ -41,10 +41,10 @@ Pull requests are merged by rebase, so the commits on your branch end up on `mai
 
 ## What needs extra care
 
-Some things outlive one deployment, so changing them breaks running systems even when the Java API stays the same. [COMPATIBILITY.md](./COMPATIBILITY.md) lists them: `ddk.*` property names, message headers, table schemas, Redis keys and error codes. A change to any of them needs a rolling-upgrade path; mention it in the pull request.
+Some things outlive one deployment, so changing them breaks running systems even when the Java API stays the same. [COMPATIBILITY.md](./docs/COMPATIBILITY.md) lists them: `ddk.*` property names, message headers, table schemas, Redis keys and error codes. A change to any of them needs a rolling-upgrade path; mention it in the pull request.
 
 - The public Java API is compared with the last release on every build. Classes in `*.internal` packages are not public API.
-- The tests under `src/test/resources/compat/<version>/` read data that a released version wrote. If your change breaks one of them, that is a breaking change to discuss, not a fixture to regenerate.
+- The compatibility tests read data that released versions wrote (see `compat/README.md`). If your change breaks one of them, that is a breaking change to discuss, not a fixture to regenerate.
 - Architecture rules in `ddk-archguard-starter` never get stricter; add a new rule instead.
 
 ## Documentation

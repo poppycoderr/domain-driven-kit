@@ -73,7 +73,7 @@ Data that outlives a deployment, or travels between instances on different DDK v
 
 A change to any of these comes with a way through a rolling deployment: old and new instances must work side by side, or the upgrade guide says that they cannot and what to do. A schema change is applied by the starter or comes with migration SQL.
 
-These contracts are tested against data that a released version actually produced: [`compat/`](./compat/README.md) holds a generator that runs a released DDK from Maven Central, and each module reads that release's fixtures and checks that it still writes the same data. japicmp does not look at JSON, SQL, Redis values or message contents.
+These contracts are tested against data that a released version actually produced: [`compat/`](../compat/README.md) holds a generator that runs a released DDK from Maven Central, and each module reads that release's fixtures and checks that it still writes the same data. japicmp does not look at JSON, SQL, Redis values or message contents.
 
 ### Architecture rules
 
@@ -97,7 +97,7 @@ Written as a draft after the 0.10 → 0.11 rehearsal and settled with 1.0.0 on 2
 |---|---|---|
 | [Java API](#java-api) of the stable types | japicmp against the last release on every change | Inherited library methods ([Platform](#platform)) |
 | [Configuration](#configuration): `ddk.*` names and defaults, `Ddk*AutoConfiguration` names, your bean replaces DDK's | Wiring tests of each starter | No automated check that a property keeps its name; reviewed by hand |
-| [Data and wire formats](#data-and-wire-formats): event headers and body, consumer identity, the projection and processed message tables, outbox content, Redis keys and values, cache invalidation | Fixtures of every release since 0.10.0 in [`compat/`](./compat/README.md), read and written back by every build; the 0.10 → 0.11 rehearsal with both versions side by side, and the upgrade and rollback rehearsals 0.11 → 0.12 and 0.12.1 → 1.0.0-RC1 (25 checks) | Releases before 0.10.0 have no fixtures; the outbox table itself is Spring Modulith's |
+| [Data and wire formats](#data-and-wire-formats): event headers and body, consumer identity, the projection and processed message tables, outbox content, Redis keys and values, cache invalidation | Fixtures of every release since 0.10.0 in [`compat/`](../compat/README.md), read and written back by every build; the 0.10 → 0.11 rehearsal with both versions side by side, and the upgrade and rollback rehearsals 0.11 → 0.12 and 0.12.1 → 1.0.0-RC1 (25 checks) | Releases before 0.10.0 have no fixtures; the outbox table itself is Spring Modulith's |
 | HTTP: `ApiResponse`, `CommonError` codes and statuses, the trace ID header | Web and tracer starter tests | |
 | [Architecture rules](#architecture-rules): an existing rule never becomes stricter | Fixtures for every rule | |
 | [Platform](#platform): Java 21 minimum, Spring Boot 4 line, pinned libraries | CI on Java 21 and 25 | |
@@ -145,4 +145,4 @@ The questions that the draft left open, as the maintainer decided them from 2026
 
 ## Before 1.0
 
-In 0.x, a minor release may break anything on this page. Every break is listed under **Breaking** in the [changelog](./CHANGELOG.md), with the steps in the [upgrade guide](https://domaindrivenkit.com/ddk/upgrade), and the API check still runs, so no break is accidental. Patch releases never break.
+In 0.x, a minor release may break anything on this page. Every break is listed under **Breaking** in the [changelog](../CHANGELOG.md), with the steps in the [upgrade guide](https://domaindrivenkit.com/ddk/upgrade), and the API check still runs, so no break is accidental. Patch releases never break.
