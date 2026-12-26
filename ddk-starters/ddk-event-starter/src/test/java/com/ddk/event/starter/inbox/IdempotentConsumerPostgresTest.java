@@ -1,5 +1,7 @@
 package com.ddk.event.starter.inbox;
 
+import com.zaxxer.hikari.HikariDataSource;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -25,6 +27,8 @@ class IdempotentConsumerPostgresTest {
     @Container
     static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
 
+    private static HikariDataSource pool;
+
     private static JdbcTemplate jdbc;
 
     private static TransactionTemplate transaction;
@@ -35,13 +39,21 @@ class IdempotentConsumerPostgresTest {
 
     @BeforeAll
     static void setUp() {
-        DriverManagerDataSource dataSource = new DriverManagerDataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
-        transactionManager = new DataSourceTransactionManager(dataSource);
-        jdbc = new JdbcTemplate(dataSource);
+        pool = new HikariDataSource();
+        pool.setJdbcUrl(POSTGRES.getJdbcUrl());
+        pool.setUsername(POSTGRES.getUsername());
+        pool.setPassword(POSTGRES.getPassword());
+        transactionManager = new DataSourceTransactionManager(pool);
+        jdbc = new JdbcTemplate(pool);
         transaction = new TransactionTemplate(transactionManager);
         consumer = new IdempotentConsumer(jdbc, transactionManager, "ddk_processed_message", Clock.systemUTC());
         jdbc.execute(consumer.schema());
         jdbc.execute("CREATE TABLE mail_log (message_id VARCHAR(50))");
+    }
+
+    @AfterAll
+    static void closePool() {
+        pool.close();
     }
 
     @Test

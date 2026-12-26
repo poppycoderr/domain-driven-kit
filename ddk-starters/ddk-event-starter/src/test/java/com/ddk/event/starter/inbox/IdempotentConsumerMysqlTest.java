@@ -1,6 +1,8 @@
 package com.ddk.event.starter.inbox;
 
 import com.ddk.test.containers.DdkContainers;
+import com.zaxxer.hikari.HikariDataSource;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -32,15 +34,25 @@ class IdempotentConsumerMysqlTest {
     @Container
     static final MySQLContainer MYSQL = DdkContainers.mysql();
 
+    private static HikariDataSource pool;
+
     private static JdbcTemplate jdbc;
 
     private static DataSourceTransactionManager transactionManager;
 
     @BeforeAll
     static void setUp() {
-        DriverManagerDataSource dataSource = new DriverManagerDataSource(MYSQL.getJdbcUrl(), MYSQL.getUsername(), MYSQL.getPassword());
-        transactionManager = new DataSourceTransactionManager(dataSource);
-        jdbc = new JdbcTemplate(dataSource);
+        pool = new HikariDataSource();
+        pool.setJdbcUrl(MYSQL.getJdbcUrl());
+        pool.setUsername(MYSQL.getUsername());
+        pool.setPassword(MYSQL.getPassword());
+        transactionManager = new DataSourceTransactionManager(pool);
+        jdbc = new JdbcTemplate(pool);
+    }
+
+    @AfterAll
+    static void closePool() {
+        pool.close();
     }
 
     @Test
