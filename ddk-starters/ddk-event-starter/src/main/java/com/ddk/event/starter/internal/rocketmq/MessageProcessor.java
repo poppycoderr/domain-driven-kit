@@ -3,10 +3,9 @@ package com.ddk.event.starter.internal.rocketmq;
 import com.ddk.event.starter.consumer.IntegrationEventDispatcher;
 import com.ddk.event.starter.consumer.UndeliverableEvent;
 import com.ddk.event.starter.consumer.UndeliverableEventHandler;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.rocketmq.common.message.MessageExt;
 import org.jspecify.annotations.Nullable;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -21,11 +20,10 @@ import java.util.Map;
  * 设置了失败上限时，一条消息失败到第 max-attempts 次就交给应用的 {@link UndeliverableEventHandler}：它正常返回，这条消息算消费完成，
  * 队列继续往下走；它抛出异常，这条消息照常失败。交出去之前的那一次让组里每个消费方都执行一遍，一个消费方失败不会让其他的漏掉这条消息。
  */
+@Slf4j
 final class MessageProcessor {
 
     static final int STUCK_AFTER = 10;
-
-    private static final Logger log = LoggerFactory.getLogger(MessageProcessor.class);
 
     private final IntegrationEventDispatcher dispatcher;
 

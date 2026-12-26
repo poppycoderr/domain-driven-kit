@@ -1,8 +1,8 @@
 package com.ddk.job.starter.internal;
 
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.aop.framework.autoproxy.AutoProxyUtils;
 import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.beans.factory.config.ConfigurableListableBeanFactory;
@@ -21,15 +21,11 @@ import java.util.TreeSet;
  * <p>
  * 各实例的定时器不会在同一毫秒触发。任务几毫秒就执行完、随即放锁的话，晚一点触发的实例还能再拿到锁，同一轮就执行了两次。
  */
+@RequiredArgsConstructor
+@Slf4j
 public class ShortLockCheck implements SmartInitializingSingleton {
 
-    private static final Logger log = LoggerFactory.getLogger(ShortLockCheck.class);
-
     private final ConfigurableListableBeanFactory beanFactory;
-
-    public ShortLockCheck(ConfigurableListableBeanFactory beanFactory) {
-        this.beanFactory = beanFactory;
-    }
 
     @Override
     public void afterSingletonsInstantiated() {

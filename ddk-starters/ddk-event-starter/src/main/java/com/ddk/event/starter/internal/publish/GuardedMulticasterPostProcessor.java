@@ -1,6 +1,7 @@
 package com.ddk.event.starter.internal.publish;
 
 import com.ddk.event.starter.config.DdkEventProperties.OutsideTransaction;
+import lombok.RequiredArgsConstructor;
 import org.aopalliance.intercept.MethodInterceptor;
 import org.springframework.aop.framework.ProxyFactory;
 import org.springframework.beans.factory.config.SmartInstantiationAwareBeanPostProcessor;
@@ -21,13 +22,10 @@ import java.util.function.Supplier;
  * 代理类在 {@link #determineBeanType} 里就生成：GraalVM 原生镜像不能在运行时生成 CGLIB 类，AOT 处理时不实例化 bean、
  * 只问它的类型，所以要在这里把代理类生成出来，由 AOT 收进镜像。Spring 自己的自动代理也是这样做的。
  */
+@RequiredArgsConstructor
 public final class GuardedMulticasterPostProcessor implements SmartInstantiationAwareBeanPostProcessor {
 
     private final Supplier<OutsideTransaction> mode;
-
-    public GuardedMulticasterPostProcessor(Supplier<OutsideTransaction> mode) {
-        this.mode = mode;
-    }
 
     @Override
     public Class<?> determineBeanType(Class<?> beanClass, String beanName) {

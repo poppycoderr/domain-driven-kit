@@ -2,9 +2,8 @@ package com.ddk.cache.starter.support;
 
 import com.ddk.cache.starter.internal.FailedEvictions;
 import com.ddk.cache.starter.metrics.CacheMetrics;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.cache.Cache;
 import org.springframework.cache.support.NoOpCache;
 import org.springframework.cache.support.NullValue;
@@ -14,9 +13,8 @@ import org.springframework.cache.support.NullValue;
  * <p>
  * 没能写进或删掉的条目在 Redis 里还是旧值，这里记下它们，补删成功之前不再读。没有 Redis 时底下是 {@link NoOpCache}。
  */
+@Slf4j
 final class RemoteLevel {
-
-    private static final Logger log = LoggerFactory.getLogger(RemoteLevel.class);
 
     private final String name;
 

@@ -1,5 +1,6 @@
 package com.ddk.concurrency.starter.internal;
 
+import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.redisson.api.RedissonClient;
 import org.redisson.client.codec.StringCodec;
@@ -13,16 +14,12 @@ import java.util.UUID;
  * 每次登记写入一个新的随机令牌，撤销时只删除值仍是自己令牌的那一条（Redisson 的 compare-and-set 在 Redis 里原子执行）。
  * 只按 key 删除的话，一个执行超过 TTL 的请求在失败时会删掉后来者的登记，第三个相同的请求就能进来。
  */
+@RequiredArgsConstructor
 public class RequestRegistry {
 
     private final RedissonClient redisson;
 
     private final String keyPrefix;
-
-    public RequestRegistry(RedissonClient redisson, String keyPrefix) {
-        this.redisson = redisson;
-        this.keyPrefix = keyPrefix;
-    }
 
     /**
      * @return 登记成功时返回这次登记，用于失败后撤销；已经有人登记时返回 {@code null}

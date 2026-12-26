@@ -4,9 +4,8 @@ import com.ddk.core.internal.BackgroundTask;
 import com.ddk.event.starter.config.DdkEventProperties;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.context.SmartLifecycle;
@@ -32,9 +31,8 @@ import java.util.Map;
  * 一轮里任一次计数失败就保留上一次的结果；连续失败 {@value #STALE_AFTER_FAILURES} 轮后 gauge 变为 NaN，
  * 不让一个过时的数字看起来像正常值。
  */
+@Slf4j
 public class PublicationMetrics implements SmartInitializingSingleton, SmartLifecycle {
-
-    private static final Logger log = LoggerFactory.getLogger(PublicationMetrics.class);
 
     static final int STALE_AFTER_FAILURES = 3;
 

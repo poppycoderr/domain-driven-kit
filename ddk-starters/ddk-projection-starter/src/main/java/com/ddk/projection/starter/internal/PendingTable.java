@@ -1,8 +1,7 @@
 package com.ddk.projection.starter.internal;
 
 import com.ddk.core.internal.TableLookup;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -15,13 +14,12 @@ import java.util.regex.Pattern;
 /**
  * 待刷新表的结构：建表、补索引，以及从 0.8 的结构升级。表里的标记怎样流转见 {@link PendingRefreshes}。
  */
+@Slf4j
 final class PendingTable {
 
     static final int MAX_ERROR_LENGTH = 500;
 
     static final int MAX_TENANT_LENGTH = 64;
-
-    private static final Logger log = LoggerFactory.getLogger(PendingTable.class);
 
     private static final Pattern TABLE_NAME = Pattern.compile("[A-Za-z_][A-Za-z0-9_.]*");
 

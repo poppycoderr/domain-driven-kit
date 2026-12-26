@@ -1,5 +1,7 @@
 package com.ddk.event.starter.internal.rocketmq;
 
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import org.apache.rocketmq.common.message.MessageExt;
 
 import java.time.Clock;
@@ -14,6 +16,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * 队列在重平衡时会转给别的实例，本实例再也收不到它的消息，也就等不到那次清零的成功。所以失败记录有时效：顺序消费默认每秒重试一次，
  * 超过 {@link #STALE_AFTER} 没有再失败的队列不再计入，否则这个数会停在最后的值上，直到重启。
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class QueueFailures {
 
     static final Duration STALE_AFTER = Duration.ofMinutes(5);
@@ -21,10 +24,6 @@ final class QueueFailures {
     private final Map<String, Map<String, Failure>> groups = new ConcurrentHashMap<>();
 
     private final Clock clock;
-
-    QueueFailures(Clock clock) {
-        this.clock = clock;
-    }
 
     void failed(String group, MessageExt message, int attempt) {
         groups.computeIfAbsent(group, ignored -> new ConcurrentHashMap<>()).put(queueOf(message), new Failure(attempt, clock.instant()));

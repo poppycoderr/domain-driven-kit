@@ -6,9 +6,8 @@ import com.ddk.event.starter.internal.publish.TransactionalPublicationGuard;
 import com.ddk.core.domain.IntegrationEvent;
 import com.ddk.event.starter.consumer.IntegrationEventConsumer;
 import com.ddk.event.starter.consumer.IntegrationEventDispatcher;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.DisposableBean;
 import org.springframework.context.ApplicationListener;
 import org.springframework.context.PayloadApplicationEvent;
@@ -31,9 +30,8 @@ import java.util.concurrent.Executors;
  * <p>
  * 只用于本地开发和测试：事件在内存里，进程退出就丢，处理失败只记日志，不会重投。
  */
+@Slf4j
 public class LocalEventDelivery implements ApplicationListener<PayloadApplicationEvent<?>>, DisposableBean {
-
-    private static final Logger log = LoggerFactory.getLogger(LocalEventDelivery.class);
 
     private final IntegrationEventDispatcher dispatcher;
 

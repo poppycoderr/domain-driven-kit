@@ -3,9 +3,8 @@ package com.ddk.event.starter.internal.maintenance;
 import com.ddk.core.internal.BackgroundTask;
 import com.ddk.event.starter.config.DdkEventProperties;
 import com.ddk.event.starter.inbox.IdempotentConsumer;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.modulith.events.CompletedEventPublications;
 import org.springframework.modulith.events.FailedEventPublications;
@@ -24,9 +23,8 @@ import java.util.stream.Collectors;
  * （{@code spring.modulith.events.jdbc.use-legacy-structure=true}）不认领；有 {@link MaintenanceLock} 时整轮在锁里执行，
  * 两种结构下都只有一个实例在维护。
  */
+@Slf4j
 public class EventMaintenance implements SmartLifecycle {
-
-    private static final Logger log = LoggerFactory.getLogger(EventMaintenance.class);
 
     private final @Nullable FailedPublicationResubmission resubmission;
 

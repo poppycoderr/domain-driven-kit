@@ -11,6 +11,7 @@ import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.media.StringSchema;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.responses.ApiResponses;
+import lombok.RequiredArgsConstructor;
 import org.springdoc.core.customizers.GlobalOpenApiCustomizer;
 
 import java.util.ArrayList;
@@ -25,6 +26,7 @@ import java.util.function.Supplier;
  * （400 业务拒绝与参数校验、409 冲突、500 系统故障，开启 {@code ddk.web.not-found-as-404} 时还有 404），响应体是失败时的 {@code ApiResponse}，其中 {@code code} 的取值是汇总出来的错误码清单。
  * 接口自己已经声明的响应不覆盖。
  */
+@RequiredArgsConstructor
 public final class ErrorContractOpenApiCustomizer implements GlobalOpenApiCustomizer {
 
     public static final String ERROR_RESPONSE_SCHEMA = "ApiErrorResponse";
@@ -38,12 +40,6 @@ public final class ErrorContractOpenApiCustomizer implements GlobalOpenApiCustom
     private final boolean longAsString;
 
     private final boolean notFoundAs404;
-
-    public ErrorContractOpenApiCustomizer(Supplier<Map<String, String>> errorCodes, boolean longAsString, boolean notFoundAs404) {
-        this.errorCodes = errorCodes;
-        this.longAsString = longAsString;
-        this.notFoundAs404 = notFoundAs404;
-    }
 
     @Override
     public void customise(OpenAPI openApi) {

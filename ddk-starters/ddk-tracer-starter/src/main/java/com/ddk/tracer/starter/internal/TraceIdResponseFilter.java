@@ -6,6 +6,7 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
@@ -18,15 +19,11 @@ import java.io.IOException;
  *
  * @author Elijah Du
  */
+@RequiredArgsConstructor
 public class TraceIdResponseFilter extends OncePerRequestFilter {
 
     private final Tracer tracer;
     private final String headerName;
-
-    public TraceIdResponseFilter(Tracer tracer, String headerName) {
-        this.tracer = tracer;
-        this.headerName = headerName;
-    }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)

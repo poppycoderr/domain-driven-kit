@@ -9,6 +9,7 @@ import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Path;
 import jakarta.validation.Validator;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.aopalliance.intercept.MethodInterceptor;
 import org.aopalliance.intercept.MethodInvocation;
@@ -34,17 +35,13 @@ import java.util.stream.StreamSupport;
  * <p>
  * 抛出的 {@link McpToolException} 刻意不带 cause：Spring AI 生成错误消息时会追溯到异常链的根因，带上原始异常等于把它的消息原样交出去。
  */
+@RequiredArgsConstructor
 @Slf4j
 public class McpToolInvocationInterceptor implements MethodInterceptor {
 
     private final Supplier<@Nullable Validator> validator;
 
     private final boolean auditLog;
-
-    public McpToolInvocationInterceptor(Supplier<@Nullable Validator> validator, boolean auditLog) {
-        this.validator = validator;
-        this.auditLog = auditLog;
-    }
 
     @Override
     public @Nullable Object invoke(MethodInvocation invocation) throws Throwable {

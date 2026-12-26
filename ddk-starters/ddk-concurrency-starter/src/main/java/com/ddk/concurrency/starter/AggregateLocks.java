@@ -5,12 +5,11 @@ import com.ddk.concurrency.starter.internal.RedisReplies;
 import com.ddk.concurrency.starter.internal.TransactionState;
 import com.ddk.core.domain.Identifier;
 import com.ddk.core.exception.AggregateBusyException;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
 import org.redisson.client.RedisTimeoutException;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.time.Duration;
 import java.util.Collection;
@@ -27,9 +26,8 @@ import java.util.concurrent.TimeUnit;
  * 锁名是「前缀 + lock: + 聚合类型 + : + 聚合标识」，同一个线程可以重入。锁要覆盖事务的提交，所以要在事务之外调用它：
  * 在事务里面加的锁会在提交之前释放，默认情况下这样调用会直接抛出异常。
  */
+@Slf4j
 public class AggregateLocks {
-
-    private static final Logger log = LoggerFactory.getLogger(AggregateLocks.class);
 
     // Redisson 的约定：持有时间为 -1 时由看门狗续期
     private static final long WATCHDOG = -1;

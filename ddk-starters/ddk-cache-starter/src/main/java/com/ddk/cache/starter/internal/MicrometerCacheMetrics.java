@@ -3,6 +3,7 @@ package com.ddk.cache.starter.internal;
 import com.ddk.cache.starter.metrics.CacheMetrics;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
+import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.ObjectProvider;
 
@@ -16,15 +17,12 @@ import org.springframework.beans.factory.ObjectProvider;
  *
  * @author Elijah Du
  */
+@RequiredArgsConstructor
 public class MicrometerCacheMetrics implements CacheMetrics {
 
     private final ObjectProvider<MeterRegistry> registryProvider;
 
     private volatile @Nullable MeterRegistry registry;
-
-    public MicrometerCacheMetrics(ObjectProvider<MeterRegistry> registryProvider) {
-        this.registryProvider = registryProvider;
-    }
 
     @Override
     public void access(String cacheName, AccessResult result) {

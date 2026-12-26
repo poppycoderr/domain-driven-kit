@@ -1,6 +1,7 @@
 package com.ddk.event.starter.internal.publish;
 
 import com.ddk.core.domain.IntegrationEvent;
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider;
@@ -17,6 +18,7 @@ import java.util.Map;
  * 投递发生在事务提交之后，那时再发现 key 写错，发布记录只能停在失败状态，等人修好代码后手工重投。
  * 同时检查（类型名，版本）不重复：两个类共用一个契约，消费方无法区分它们。
  */
+@RequiredArgsConstructor
 public class IntegrationEventContractVerifier implements SmartInitializingSingleton {
 
     private final List<String> basePackages;
@@ -24,12 +26,6 @@ public class IntegrationEventContractVerifier implements SmartInitializingSingle
     private final IntegrationEventRouting routing;
 
     private final ClassLoader classLoader;
-
-    public IntegrationEventContractVerifier(List<String> basePackages, IntegrationEventRouting routing, ClassLoader classLoader) {
-        this.basePackages = basePackages;
-        this.routing = routing;
-        this.classLoader = classLoader;
-    }
 
     @Override
     public void afterSingletonsInstantiated() {

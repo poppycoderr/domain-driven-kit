@@ -2,6 +2,7 @@ package com.ddk.event.starter.internal.publish;
 
 import com.ddk.core.domain.DomainEvent;
 import com.ddk.core.domain.DomainEventPublisher;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 
@@ -15,14 +16,11 @@ import org.springframework.context.ApplicationEventPublisher;
  *
  * @author Elijah Du
  */
+@RequiredArgsConstructor
 @Slf4j
 public class SpringDomainEventPublisher implements DomainEventPublisher {
 
     private final ApplicationEventPublisher delegate;
-
-    public SpringDomainEventPublisher(ApplicationEventPublisher delegate) {
-        this.delegate = delegate;
-    }
 
     @Override
     public void publish(DomainEvent event) {

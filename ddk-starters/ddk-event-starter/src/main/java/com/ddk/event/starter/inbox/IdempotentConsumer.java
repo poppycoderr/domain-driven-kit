@@ -1,8 +1,7 @@
 package com.ddk.event.starter.inbox;
 
 import com.ddk.core.internal.TableLookup;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.ConnectionCallback;
@@ -42,14 +41,13 @@ import java.util.regex.Pattern;
  * }
  * }</pre>
  */
+@Slf4j
 public class IdempotentConsumer {
 
     /**
      * {@link #purgeOlderThan(Duration)} 每批删除的记录数。
      */
     public static final int DEFAULT_PURGE_BATCH_SIZE = 1000;
-
-    private static final Logger log = LoggerFactory.getLogger(IdempotentConsumer.class);
 
     private static final Pattern TABLE_NAME = Pattern.compile("[A-Za-z_][A-Za-z0-9_.]*");
 

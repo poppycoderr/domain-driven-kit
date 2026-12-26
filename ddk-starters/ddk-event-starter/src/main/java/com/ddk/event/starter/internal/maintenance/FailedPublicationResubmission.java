@@ -1,6 +1,8 @@
 package com.ddk.event.starter.internal.maintenance;
 
 import com.ddk.event.starter.config.DdkEventProperties;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import org.springframework.modulith.events.EventPublication;
 import org.springframework.modulith.events.FailedEventPublications;
 import org.springframework.modulith.events.ResubmissionOptions;
@@ -16,6 +18,7 @@ import java.util.UUID;
  * 攒够一批之后就会占满每一次读取，后面的发布再也轮不到。所以这里数出跳过了多少条，读满了却没凑够一批时，
  * 至少翻倍地多读，再来一次；跳过的数量留到下一轮，下一轮一次就能读够。
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class FailedPublicationResubmission {
 
     private final FailedEventPublications publications;
@@ -26,11 +29,6 @@ final class FailedPublicationResubmission {
      * 上一轮跳过的发布数量，只有持有维护锁的线程读写；不准确只会多读一次，不影响结果。
      */
     private volatile int exhausted;
-
-    FailedPublicationResubmission(FailedEventPublications publications, DdkEventProperties.Maintenance settings) {
-        this.publications = publications;
-        this.settings = settings;
-    }
 
     /**
      * @return 重投了多少条

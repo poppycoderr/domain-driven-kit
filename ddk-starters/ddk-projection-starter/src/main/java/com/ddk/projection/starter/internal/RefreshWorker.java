@@ -4,8 +4,7 @@ import com.ddk.core.internal.BackgroundTask;
 import com.ddk.core.context.Operator;
 import com.ddk.core.context.OperatorContext;
 import com.ddk.projection.starter.Projection;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.SmartLifecycle;
 
 import java.time.Duration;
@@ -30,6 +29,7 @@ import java.util.stream.Collectors;
  * <p>
  * 停止时等正在刷新的那一条做完，不再领取下一条。不等的话，它的领取要到租约过期才失效，读模型在那之前停在旧数据。
  */
+@Slf4j
 public class RefreshWorker implements SmartLifecycle {
 
     /**
@@ -38,8 +38,6 @@ public class RefreshWorker implements SmartLifecycle {
     public static final String OPERATOR_ID = "ddk-projection";
 
     private static final Duration STOP_TIMEOUT = Duration.ofSeconds(10);
-
-    private static final Logger log = LoggerFactory.getLogger(RefreshWorker.class);
 
     private final Map<String, Projection> projections;
 
