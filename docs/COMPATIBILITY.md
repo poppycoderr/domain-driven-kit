@@ -85,6 +85,7 @@ An existing rule in `CommonArchRules` does not become stricter in a minor releas
 - **Experimental parts:** the ones listed under [Experimental in 1.0](#experimental-in-10); the MCP starter and the projection SPI among them are called previews; the tracer starter left the list in 1.1, once export was tested in CI. They may change in a 1.x minor release, as [Versioning](#versioning) describes. No module is tested at the wiring level only today; a new one that is would be listed there until it is verified against the real system, as `ddk-db-starter` was in 0.12. `ddk-seata-starter` was deprecated in 0.12 and removed in 1.0.
 - **Examples** (`ddk-examples/*`): reference code, not a library.
 - **Log messages, metric tag sets beyond the documented ones, and exception messages.** Write code against exception types and error codes, not message text.
+- **Libraries that only come in transitively.** What DDK uses inside its own code is not part of the contract and may be replaced or dropped in a minor release, as `hutool-core` was in 1.4. Declare the libraries your own code imports. The libraries whose versions DDK pins, listed under [Platform](#platform), stay in 1.x.
 - **Generated project templates.** A new release of an archetype generates a different skeleton; projects generated earlier are not changed.
 
 ## 1.0 freeze checklist

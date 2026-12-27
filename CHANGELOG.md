@@ -13,7 +13,14 @@ DDK follows [Semantic Versioning](https://semver.org/) with the usual 0.x caveat
 
 ## [Unreleased]
 
+### Breaking
+
+- `ddk-mybatis` and `ddk-mybatis-starter` no longer bring in `cn.hutool:hutool-core`. DDK used it in ten places, and it added 1.5 MB to every application, three times the size of DDK's own jars together. To migrate: an application whose own code imports `cn.hutool` without declaring it no longer compiles; add `cn.hutool:hutool-core` with a version, 5.8.48 being the one DDK used. Nothing else changes for applications. This is an exception to the promise that 1.x upgrades need no code or build change beyond the version; [COMPATIBILITY.md](./docs/COMPATIBILITY.md#what-is-not-stable) now says what to expect of transitive libraries.
+
 ### Changed
+
+- The default snowflake IDs come from MyBatis-Plus's `Sequence` instead of Hutool. The layout and the epoch are the same, so new IDs sort after the existing ones and old and new instances can run together. As before, a clock that steps back by less than two seconds does not stop inserts. Without `ddk.mybatis.worker-id` and `ddk.mybatis.datacenter-id`, containers now derive one of up to 1024 identities instead of 32; two instances can still get the same one, and the startup warning stays.
+- For a `@Query` field without a column name, and a sort field that cannot be looked up in the table, a name such as `userID` becomes the column `user_id`. It was `user_ID`, which only a database with case-sensitive column names tells apart.
 
 - The compatibility, support, releasing and roadmap documents moved from the root of the repository to `docs/`.
 - ArchGuard's hint for the layering rules fits the class it is given for. A class outside every layer that uses a type from one, typically a shared package that hands one context's repository to another, was told to move repository calls out of controllers. It is now told to move into its context's layer, or to use the other context's integration events or an exposed query.

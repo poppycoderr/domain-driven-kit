@@ -1,7 +1,5 @@
 package com.ddk.mybatis.query;
 
-import cn.hutool.core.util.ReflectUtil;
-import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.TableFieldInfo;
 import com.baomidou.mybatisplus.core.metadata.TableInfo;
@@ -10,6 +8,7 @@ import com.ddk.core.exception.BusinessException;
 import com.ddk.core.exception.CommonError;
 import com.ddk.core.page.Sort;
 import org.jspecify.annotations.Nullable;
+import org.springframework.util.ReflectionUtils;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.ParameterizedType;
@@ -33,6 +32,11 @@ public class QueryParser {
      * 排序字段只能是一个 Java 标识符：MyBatis-Plus 把列名原样拼进 {@code ORDER BY}，请求里带来的表达式会到达数据库。
      */
     private static final Pattern SORT_FIELD = Pattern.compile("[A-Za-z_][A-Za-z0-9_]*");
+
+    /**
+     * 属性名里一个单词开始的位置。连续的大写字母算一个词：{@code userID} 是 {@code user_id}，而 MyBatis-Plus 会得到 {@code user_i_d}。
+     */
+    private static final Pattern WORD_START = Pattern.compile("(?<=\\p{Ll})(?=\\p{Lu})|(?<=[^\\p{Ll}_])(?=\\p{Lu}\\p{Ll})");
 
     /**
      * 解析查询条件
@@ -62,17 +66,16 @@ public class QueryParser {
         QueryWrapper<T> wrapper = new QueryWrapper<>();
         TableInfo table = entityClass != null ? TableInfoHelper.getTableInfo(entityClass) : null;
 
-        Field[] fields = ReflectUtil.getFields(query.getClass());
-        for (Field field : fields) {
-            Object fieldValue = ReflectUtil.getFieldValue(query, field);
+        ReflectionUtils.doWithFields(query.getClass(), field -> {
+            ReflectionUtils.makeAccessible(field);
+            Object fieldValue = field.get(query);
             parseSort(wrapper, field, fieldValue, table);
 
             Query annotation = field.getAnnotation(Query.class);
-            if (annotation == null) {
-                continue;
+            if (annotation != null) {
+                parseOperator(wrapper, annotation, field, fieldValue);
             }
-            parseOperator(wrapper, annotation, field, fieldValue);
-        }
+        });
         return wrapper;
     }
 
@@ -86,7 +89,7 @@ public class QueryParser {
         if (isSortList(field) && fieldValue != null) {
             for (Sort sort : (List<Sort>) fieldValue) {
                 String sortField = sort.getSortField();
-                if (StrUtil.isEmpty(sortField)) {
+                if (sortField == null || sortField.isEmpty()) {
                     continue;
                 }
                 if (!SORT_FIELD.matcher(sortField).matches()) {
@@ -94,8 +97,8 @@ public class QueryParser {
                 }
                 String column = table != null
                         ? sortableColumn(table, sortField).orElseThrow(() -> new BusinessException(CommonError.VALIDATION_ERROR))
-                        : StrUtil.toUnderlineCase(sortField);
-                wrapper.orderBy(StrUtil.isNotEmpty(column), ascending(sort), column);
+                        : underscored(sortField);
+                wrapper.orderBy(true, ascending(sort), column);
             }
         }
     }
@@ -136,6 +139,10 @@ public class QueryParser {
     }
 
     private static String resolveColumn(Field field, Query annotation) {
-        return StrUtil.isNotEmpty(annotation.value()) ? annotation.value() : StrUtil.toUnderlineCase(field.getName());
+        return annotation.value().isEmpty() ? underscored(field.getName()) : annotation.value();
+    }
+
+    private static String underscored(String name) {
+        return WORD_START.matcher(name).replaceAll("_").toLowerCase(Locale.ROOT);
     }
 }

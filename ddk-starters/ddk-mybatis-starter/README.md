@@ -109,7 +109,7 @@ Statements on the listed tables get `(dept_id IN (...) OR create_by = ?)`. `Data
 | `ddk.mybatis.overflow` | `false` | Go back to the first page when the page number is past the end |
 | `ddk.mybatis.optimistic-locker` | `true` | Optimistic locking interceptor |
 | `ddk.mybatis.block-attack` | `true` | Full-table guard |
-| `ddk.mybatis.worker-id`, `ddk.mybatis.datacenter-id` | none | Snowflake worker and data center IDs (0–31), set both, unique per instance. Without them the identity is derived from the MAC address and the process ID; in containers, where the process ID is usually 1, only 32 identities remain, and two of seven instances collide with a probability of about one half. Startup logs a warning when they are not set |
+| `ddk.mybatis.worker-id`, `ddk.mybatis.datacenter-id` | none | Snowflake worker and data center IDs (0–31), set both, unique per instance. Without them MyBatis-Plus derives the identity from the MAC address and the process ID, or a random number in containers; there are at most 1024 identities, and nothing keeps two instances from getting the same one. Startup logs a warning when they are not set |
 | `ddk.mybatis.tenant.enabled` | `false` | Multi-tenancy |
 | `ddk.mybatis.tenant.column` | `tenant_id` | Tenant column |
 | `ddk.mybatis.tenant.numeric-id` | `true` | `false` compares the tenant as a string |
