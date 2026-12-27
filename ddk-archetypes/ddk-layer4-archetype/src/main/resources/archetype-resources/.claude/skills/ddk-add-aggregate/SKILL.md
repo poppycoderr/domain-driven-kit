@@ -34,7 +34,7 @@ $h2 3. 基础设施层
 |---|---|
 | `infrastructure/orm/po/OrderPO.java` | 表的镜像，Lombok `@Data`；主键 `@TableId(type = IdType.INPUT)`，ID 由 `OrderIdGenerator` 预先生成；版本列 `@Version private Long version` |
 | `infrastructure/orm/mapper/OrderMapper.java` | `interface OrderMapper extends BaseMapper<OrderPO>`，加 `@Mapper` |
-| `infrastructure/acl/impl/SnowflakeOrderIdGenerator.java` | `@Component` 实现 `OrderIdGenerator`，注入 MyBatis-Plus 的 `IdentifierGenerator`（DDK MyBatis starter 已注册，按 `ddk.mybatis.worker-id` / `datacenter-id` 生成雪花 ID），返回 `OrderId.of(idGenerator.nextId(null).longValue())`。不要直接调用 Hutool 的 `IdUtil`，它不读这两个配置 |
+| `infrastructure/acl/impl/SnowflakeOrderIdGenerator.java` | `@Component` 实现 `OrderIdGenerator`，注入 MyBatis-Plus 的 `IdentifierGenerator`（DDK MyBatis starter 已注册，按 `ddk.mybatis.worker-id` / `datacenter-id` 生成雪花 ID），返回 `OrderId.of(idGenerator.nextId(null).longValue())`。不要另建雪花生成器或用工具类取号，它们不读这两个配置 |
 | `infrastructure/converter/OrderPoConverter.java` | `@Component` + `@EnhancedMapper(source = Order.class, target = OrderPO.class)`，实现 `BeanMapper<Order, OrderPO>`，手写字段映射，带上 `version` |
 | `infrastructure/converter/OrderEntityConverter.java` | 反方向，经由 `Order.restore(...)` 重建 |
 | `infrastructure/acl/impl/OrderRepositoryImpl.java` | `@Repository`，`extends GenericRepositoryImpl<Order, OrderId, OrderPO, OrderMapper> implements OrderRepository`（`OrderId` 由通用仓储拆成主键值）；自定义查询用 `Wrappers.lambdaQuery(OrderPO.class)`，结果经 `toEntity()::map` 转换 |

@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -61,6 +62,31 @@ class QueryParserTest {
         String passwordHash;
     }
 
+    /** 字段分布在父类、含连续大写和数字的查询条件 */
+    @Data
+    static class BaseCriteria {
+
+        @Query
+        private String tenantCode;
+    }
+
+    @Data
+    @EqualsAndHashCode(callSuper = true)
+    static class NamedCriteria extends BaseCriteria {
+
+        @Query
+        private String userID;
+
+        @Query
+        private String parseHTTPStatus;
+
+        @Query
+        private String line2Text;
+
+        @Query
+        private String address1;
+    }
+
     /** 没有初始化表信息的持久化对象，相当于没有对应 Mapper */
     static class UnmappedPo {
     }
@@ -94,6 +120,21 @@ class QueryParserTest {
         query.setUserStatus(1);
 
         assertTrue(sqlOf(QueryParser.parse(query)).contains("user_status"));
+    }
+
+    @Test
+    @DisplayName("连续的大写字母算一个词，数字不单独成词；父类声明的字段排在后面")
+    void acronymsAndDigitsInFieldNames() {
+        NamedCriteria criteria = new NamedCriteria();
+        criteria.setUserID("1");
+        criteria.setParseHTTPStatus("2");
+        criteria.setLine2Text("3");
+        criteria.setAddress1("4");
+        criteria.setTenantCode("5");
+
+        String sql = sqlOf(QueryParser.parse(criteria)).toLowerCase(Locale.ROOT);
+
+        assertEquals("(user_id = ? and parse_http_status = ? and line2_text = ? and address1 = ? and tenant_code = ?)", sql);
     }
 
     @Test

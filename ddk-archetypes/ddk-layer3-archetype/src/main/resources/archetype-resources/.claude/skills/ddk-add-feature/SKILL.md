@@ -30,7 +30,7 @@ $h2 3. 基础设施（infrastructure）
 | 文件 | 要点 |
 |---|---|
 | `infrastructure/orm/po/CouponPO.java` | `@Data`，`@TableId(type = IdType.INPUT)`（ID 由 `CouponIdGenerator` 预先生成），`@Version private Long version` |
-| `infrastructure/acl/impl/SnowflakeCouponIdGenerator.java` | `@Component` 实现 `CouponIdGenerator`，注入 MyBatis-Plus 的 `IdentifierGenerator`（DDK MyBatis starter 已注册，按 `ddk.mybatis.worker-id` / `datacenter-id` 生成雪花 ID），返回 `CouponId.of(idGenerator.nextId(null).longValue())`；不要直接调用 Hutool 的 `IdUtil`，它不读这两个配置 |
+| `infrastructure/acl/impl/SnowflakeCouponIdGenerator.java` | `@Component` 实现 `CouponIdGenerator`，注入 MyBatis-Plus 的 `IdentifierGenerator`（DDK MyBatis starter 已注册，按 `ddk.mybatis.worker-id` / `datacenter-id` 生成雪花 ID），返回 `CouponId.of(idGenerator.nextId(null).longValue())`；不要另建雪花生成器或用工具类取号，它们不读这两个配置 |
 | `infrastructure/orm/mapper/CouponMapper.java` | `@Mapper interface CouponMapper extends BaseMapper<CouponPO>` |
 | `infrastructure/converter/*Converter.java` | 两个方向各一个：`@Component` + `@EnhancedMapper(source = ..., target = ...)` 实现 `BeanMapper` |
 | `infrastructure/acl/impl/CouponRepositoryImpl.java` | `@Repository`，`extends GenericRepositoryImpl<Coupon, CouponId, CouponPO, CouponMapper> implements CouponRepository` |

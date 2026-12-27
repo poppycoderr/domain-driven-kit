@@ -1,6 +1,5 @@
 package com.ddk.mybatis.query;
 
-import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -83,7 +82,7 @@ public enum Operator {
         @SuppressWarnings("rawtypes")
         public <T> void apply(QueryWrapper<T> wrapper, String column, Object value) {
             if (value instanceof Collection coll) {
-                wrapper.in(CollUtil.isNotEmpty(coll), column, coll);
+                wrapper.in(!coll.isEmpty(), column, coll);
             }
         }
     },
@@ -92,7 +91,7 @@ public enum Operator {
         @SuppressWarnings("rawtypes")
         public <T> void apply(QueryWrapper<T> wrapper, String column, Object value) {
             if (value instanceof Collection coll) {
-                wrapper.notIn(CollUtil.isNotEmpty(coll), column, coll);
+                wrapper.notIn(!coll.isEmpty(), column, coll);
             }
         }
     },
@@ -100,7 +99,7 @@ public enum Operator {
         @Override
         @SuppressWarnings("rawtypes")
         public <T> void apply(QueryWrapper<T> wrapper, String column, Object value) {
-            if (value instanceof List list && CollUtil.isNotEmpty(list)) {
+            if (value instanceof List list && !list.isEmpty()) {
                 wrapper.between(true, column, list.getFirst(), list.getLast());
             }
         }
@@ -109,7 +108,7 @@ public enum Operator {
         @Override
         @SuppressWarnings("rawtypes")
         public <T> void apply(QueryWrapper<T> wrapper, String column, Object value) {
-            if (value instanceof List list && CollUtil.isNotEmpty(list)) {
+            if (value instanceof List list && !list.isEmpty()) {
                 wrapper.notBetween(true, column, list.getFirst(), list.getLast());
             }
         }

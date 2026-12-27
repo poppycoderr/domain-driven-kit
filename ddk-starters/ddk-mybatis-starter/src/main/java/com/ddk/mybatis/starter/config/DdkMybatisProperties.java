@@ -65,7 +65,7 @@ public class DdkMybatisProperties {
     /**
      * 雪花 ID 的机器号（0-31）。
      * <p>
-     * 与 {@link #datacenterId} 必须同时设置，否则回落到 Hutool 按本机推导的默认值。
+     * 与 {@link #datacenterId} 必须同时设置，否则回落到 MyBatis-Plus 按本机推导的默认值。
      * <b>多实例部署时应当显式指定</b>，推导值在容器环境下并不可靠。
      */
     private @Nullable Long workerId;

@@ -55,9 +55,6 @@
         <mapstruct.version>1.6.3</mapstruct.version>
         <mybatis-plus.version>3.5.19</mybatis-plus.version>
 
-        <!-- Utility Libraries -->
-        <hutool.version>5.8.48</hutool.version>
-
         <!-- Build Tooling -->
         <jacoco.version>0.8.16</jacoco.version>
         <spotless.version>3.12.0</spotless.version>
@@ -281,13 +278,6 @@
                 <groupId>org.mapstruct</groupId>
                 <artifactId>mapstruct-processor</artifactId>
                 <version>${mapstruct.version}</version>
-            </dependency>
-
-            <!-- Hutool (按需引入，不再用 hutool-all) -->
-            <dependency>
-                <groupId>cn.hutool</groupId>
-                <artifactId>hutool-core</artifactId>
-                <version>${hutool.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
