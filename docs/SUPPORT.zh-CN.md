@@ -24,7 +24,7 @@ DDK 由一个人维护：[@poppycoderr](https://github.com/poppycoderr)，AI 编
 | Redis | 7 |
 | RocketMQ | 5.5（服务端 5.5.0，客户端 5.5.1） |
 | Elasticsearch | 9.4（在 `ddk-mall` 里） |
-| DDK 依赖的库 | MyBatis-Plus 3.5.19、Redisson 4.8.0、ShedLock 7.12.0、Spring Modulith 2.2.0、Spring AI 2.1.1、springdoc 3.2.1 |
+| DDK 依赖的库 | MyBatis-Plus 3.5.19、Redisson 4.8.0、ShedLock 7.13.0、Spring Modulith 2.2.0、Spring AI 2.1.1、springdoc 3.2.1 |
 | MCP 协议 | 2025-11-25，由 Spring AI 2.1.1 带来的 MCP Java SDK 2.2.1 协商，`McpToolInvocationTest` 检查这个值。SDK 把 2026-07-28 的修订做成单独的 API，Spring AI 的 MCP 服务端还没有使用，所以 MCP starter 仍是预览 |
 
 各模块验证到什么程度、有哪些已知限制，见[支持状态](./ROADMAP.zh-CN.md#支持状态)。1.0 中仍是实验性的部分，例如 MCP starter 和投影 SPI，见 [COMPATIBILITY.zh-CN.md](./COMPATIBILITY.zh-CN.md#10-中保持实验性)。虚拟线程下的语义见[虚拟线程](https://domaindrivenkit.com/ddk/core/virtual-threads)一页。

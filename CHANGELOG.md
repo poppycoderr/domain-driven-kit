@@ -19,14 +19,12 @@ DDK follows [Semantic Versioning](https://semver.org/) with the usual 0.x caveat
 
 ### Security
 
-- ShedLock 7.13.0 (was 7.12.0) fixes [GHSA-6wv2-wmv6-7pqg](https://github.com/lukas-krecan/ShedLock/security/advisories/GHSA-6wv2-wmv6-7pqg), rated critical: when the name of `@SchedulerLock` contains a method argument, such as `name = "rebuild-#{#tenant}"`, a Spring expression inside the argument was evaluated, so a caller who controls it could run code in the application. Fixed names, which the documentation, the examples and the generated projects use, and names from configuration are not affected. Affects every DDK release with `ddk-job-starter`; an application that cannot upgrade can manage ShedLock 7.13.0 itself.
 - springdoc 3.3.1: when the API documentation is requested concurrently, the server URL built from one request's `Host` header no longer appears in the document returned to another client. Affects DDK 1.3 and earlier, whose springdoc 3.2 line has no fix; an application can manage springdoc 3.3.1 itself.
 
 ### Changed
 
 - The default snowflake IDs come from MyBatis-Plus's `Sequence` instead of Hutool. The layout and the epoch are the same, so new IDs sort after the existing ones and old and new instances can run together. As before, a clock that steps back by less than two seconds does not stop inserts. Without `ddk.mybatis.worker-id` and `ddk.mybatis.datacenter-id`, containers now derive one of up to 1024 identities instead of 32; two instances can still get the same one, and the startup warning stays.
 - For a `@Query` field without a column name, and a sort field that cannot be looked up in the table, a name such as `userID` becomes the column `user_id`. It was `user_ID`, which only a database with case-sensitive column names tells apart.
-
 - The compatibility, support, releasing and roadmap documents moved from the root of the repository to `docs/`.
 - ArchGuard's hint for the layering rules fits the class it is given for. A class outside every layer that uses a type from one, typically a shared package that hands one context's repository to another, was told to move repository calls out of controllers. It is now told to move into its context's layer, or to use the other context's integration events or an exposed query.
 - With multi-tenancy on, startup warns until `ddk.cache.tenant-scoped` and `ddk.concurrency.tenant-scoped` are set to a value. By default a cached result of one tenant is returned to the others, and two tenants cannot use the same idempotency key. With the data scope on, startup says that cached results are not narrowed to the caller's rows.
@@ -47,17 +45,35 @@ DDK follows [Semantic Versioning](https://semver.org/) with the usual 0.x caveat
 - When an event cannot be sent to RocketMQ, the exception says which one: contract, event ID and topic. Spring and Spring Modulith logged only the broker's message, once per event. The original exception is the cause.
 - A cache eviction that cannot reach Redis is made up for. The old value used to stay in Redis after the outage and be served by every instance until its TTL, 30 minutes by default. The instance now stops reading that key from Redis and repeats the eviction until it succeeds.
 - `scripts/ddk.sh` no longer fails while the newest release is tagged but not yet on Maven Central; it installs the release before it and says so.
-- `@AggregateLock` and `AggregateLocks` no longer leave a lock in Redis when the thread is interrupted, for example because its request was cancelled. An interrupt while the lock was being acquired, or an interrupt flag still set when the operation ended, left the lock held without a lease time until the application stopped, and other operations on that aggregate failed with `AGGREGATE_BUSY`. Affected: every release up to 1.3.0; a lease time avoids it there. An interrupt while acquiring now always throws `CancellationException`, as documented; it could be a `RedisException`.
-- `@Idempotent` removes the registration of a failed request when its thread was interrupted. The client's retry was rejected as a duplicate until the TTL.
+- With `ddk.event.rocketmq.consumer.max-attempts`, one failing consumer no longer makes the consumers after it in the same group miss the event. On the last delivery before the message goes to the `UndeliverableEventHandler`, every matching consumer runs, and the log names those that failed. `IntegrationEventDispatcher.dispatchToEach` is the new method behind it.
+- On PostgreSQL with several schemas in the `search_path`, `ddk.event.inbox` no longer creates a second processed message table when one already exists in a schema further down the path. The new, empty table hid the existing one, so messages that had been handled were handled again.
+
+## [1.3.2] - 2027-01-01
+
+A bug fix release for the event, projection, concurrency and job starters. **Applications that put method arguments into the name of `@SchedulerLock` should upgrade at once**, see Security. **Applications that use the projection starter on MySQL should upgrade first:** when several requests create data at the same time, `markDirty` deadlocks and rolls back business transactions. The other defects show up when several services share a database account, when Redis does not answer while a lock is released, when `resubmit-max-attempts` is set, and when an `Error` stops a background schedule. With a shared account, a missing pending table rolls back the business transaction as well. 1.3.1 is on GitHub only and was never published to Maven Central, so 1.3.2 is the first release there with the fixes of 1.3.1 below; upgrade from 1.3.0 directly. Nothing needs to change in the application. The public API, table schemas, message formats and Redis data are the same, so 1.3.0, 1.3.1 and 1.3.2 instances can run side by side.
+
+### Security
+
+- ShedLock 7.13.0 (was 7.12.0) fixes [GHSA-6wv2-wmv6-7pqg](https://github.com/lukas-krecan/ShedLock/security/advisories/GHSA-6wv2-wmv6-7pqg), rated critical: when the name of `@SchedulerLock` contains a method argument, such as `name = "rebuild-#{#tenant}"`, a Spring expression inside the argument was evaluated, so a caller who controls it could run code in the application. Fixed names, which the documentation, the examples and the generated projects use, and names from configuration are not affected. Affects every DDK release with `ddk-job-starter`; an application that cannot upgrade can manage ShedLock 7.13.0 itself.
+
+### Fixed
+
+- On MySQL, transactions that mark different new entries for a projection at the same time no longer deadlock. `Projections.markDirty` updated first and inserted when there was nothing to update; at the default isolation level, such an update locks the gap, so each transaction waited for the other's insert and one of them was rolled back, together with the business change. The more writes ran at once, the more failed: about a third to a half of the requests with ten clients creating entries. Affected: every release with the projection starter up to 1.3.1, on MySQL at `REPEATABLE READ`; `READ COMMITTED` avoids it there.
+- A mark is no longer lost when the worker finishes and deletes an existing mark of the same entry just as a second transaction marks it again. The read model could keep an old state until the next change.
 - The projection starter creates its pending table when another database or schema on the same server, visible to the same account, already has a table of that name. Startup used to take the other application's table for its own and create nothing, and the first `markDirty` then failed and rolled back the business transaction. This happened when several services share a MySQL or PostgreSQL account. The expiry index of the processed message table was skipped in the same way. Affected: 0.9.0 to 1.3.1 for the table, 1.1.0 to 1.3.1 for the index; an account that sees only its own database avoids both. A table name with a prefix, such as `ops.ddk_projection_pending`, now names the database on MySQL.
 - A lock that cannot be released, for example because Redis times out, no longer turns a finished operation into a failure. The caller got the Redis exception instead of the result, and `@Idempotent` removed the registration, so a retry ran the same request a second time. The result, or the operation's own exception, now reaches the caller, and the release failure is logged.
 - Publications that reached `ddk.event.maintenance.resubmit-max-attempts` no longer keep others from being resubmitted. They stay `FAILED` and are the oldest, so once there were `resubmit-batch-size` of them (100 by default) they filled every batch, and no other failed publication was resubmitted. Applications that do not set the limit were not affected.
-- With `ddk.event.rocketmq.consumer.max-attempts`, one failing consumer no longer makes the consumers after it in the same group miss the event. On the last delivery before the message goes to the `UndeliverableEventHandler`, every matching consumer runs, and the log names those that failed. `IntegrationEventDispatcher.dispatchToEach` is the new method behind it.
 - An `Error` such as `NoClassDefFoundError` during a projection refresh, a round of event maintenance or a sample of the publication counts no longer stops the schedule until the application restarts. It is logged, and the next round runs.
 - `IdempotentConsumer.purgeOlderThan` ends when it is called inside a repeatable-read transaction and another instance has already deleted the records. It used to loop without end; scheduled maintenance runs outside a transaction and was not affected.
-- On PostgreSQL with several schemas in the `search_path`, `ddk.event.inbox` no longer creates a second processed message table when one already exists in a schema further down the path. The new, empty table hid the existing one, so messages that had been handled were handled again.
-- On MySQL, transactions that mark different new entries for a projection at the same time no longer deadlock. `Projections.markDirty` updated first and inserted when there was nothing to update; at the default isolation level, such an update locks the gap, so each transaction waited for the other's insert and one of them was rolled back, together with the business change. The more writes ran at once, the more failed: about a third to a half of the requests with ten clients creating entries. Affected: every release with the projection starter up to 1.3.1, on MySQL at `REPEATABLE READ`; `READ COMMITTED` avoids it there.
-- A mark is no longer lost when the worker finishes and deletes an existing mark of the same entry just as a second transaction marks it again. The read model could keep an old state until the next change.
+
+## [1.3.1] - 2026-12-22
+
+A bug fix release for `ddk-concurrency-starter`. When a thread was interrupted, for example because its request was cancelled or the application was shutting down, an aggregate lock could stay in Redis until the application stopped, and a failed `@Idempotent` request could keep its registration. Applications that use `@AggregateLock` or `AggregateLocks` without a lease time, or `@Idempotent`, should upgrade. Nothing needs to change in the application, and 1.3.0 and 1.3.1 instances can run side by side: lock names, Redis data and the public API are the same.
+
+### Fixed
+
+- `@AggregateLock` and `AggregateLocks` no longer leave a lock in Redis when the thread is interrupted, for example because its request was cancelled. An interrupt while the lock was being acquired, or an interrupt flag still set when the operation ended, left the lock held without a lease time until the application stopped, and other operations on that aggregate failed with `AGGREGATE_BUSY`. Affected: every release up to 1.3.0; a lease time avoids it there. An interrupt while acquiring now always throws `CancellationException`, as documented; it could be a `RedisException`.
+- `@Idempotent` removes the registration of a failed request when its thread was interrupted. The client's retry was rejected as a duplicate until the TTL.
 
 ## [1.3.0] - 2026-12-20
 
@@ -461,7 +477,9 @@ The first release: the DDD foundation on a Spring Boot 4.1 baseline.
 Starter implementation classes live in `com.ddk.<starter>.starter.internal` packages and are not public API: `CacheInvalidationListener`, `CacheInvalidationMessage`, `RedisCacheInvalidationPublisher`, `MicrometerCacheMetrics`, `JitteredTtlFunction`, `SpringDomainEventPublisher` and `TraceIdResponseFilter`. Generated projects check this with `DDK_INTERNALS_MUST_NOT_BE_USED`.
 - The springdoc dependency from `ddk-web-starter`; add it in the application when API docs are needed
 
-[Unreleased]: https://github.com/poppycoderr/domain-driven-kit/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/poppycoderr/domain-driven-kit/compare/v1.3.2...HEAD
+[1.3.2]: https://github.com/poppycoderr/domain-driven-kit/compare/v1.3.1...v1.3.2
+[1.3.1]: https://github.com/poppycoderr/domain-driven-kit/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/poppycoderr/domain-driven-kit/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/poppycoderr/domain-driven-kit/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/poppycoderr/domain-driven-kit/compare/v1.0.1...v1.1.0

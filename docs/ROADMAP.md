@@ -83,7 +83,7 @@ DDK has one version number, but its modules are not equally proven. Each one has
 
 ## Latest release: 1.3
 
-[1.3.0](https://github.com/poppycoderr/domain-driven-kit/releases/tag/v1.3.0), released on 2026-12-20. **Goal: Spring Boot 4.2, well before open-source support for 4.1 ends on 2027-07-31.** Upgrading from 1.2.x moves the Spring Boot parent to 4.2 together with the DDK version; no migration is needed.
+[1.3.0](https://github.com/poppycoderr/domain-driven-kit/releases/tag/v1.3.0), released on 2026-12-20. **Goal: Spring Boot 4.2, well before open-source support for 4.1 ends on 2027-07-31.** Upgrading from 1.2.x moves the Spring Boot parent to 4.2 together with the DDK version; no migration is needed. [1.3.2](https://github.com/poppycoderr/domain-driven-kit/releases/tag/v1.3.2) fixes a security issue in the job starter's ShedLock and defects in the event, projection and concurrency starters, without new features.
 
 - [x] **Spring Boot 4.2, Spring AI 2.1, Spring Modulith 2.2.** Projects generated from the 1.2.0 archetypes pass their tests after the upgrade, and the data that 1.2.0 wrote reads back unchanged
 - [x] **DDK keeps its own retry limit.** With `resubmit-max-attempts`, a publication stays `FAILED`, so existing alerts keep working. Spring Modulith 2.2's abandon policy is an alternative, and `ddk.event.publications` counts `abandoned` for applications that choose it
