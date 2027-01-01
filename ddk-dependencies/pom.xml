@@ -227,6 +227,8 @@
                             <deploymentName>${project.groupId}:${project.version}</deploymentName>
                             <autoPublish>false</autoPublish>
                             <waitUntil>validated</waitUntil>
+                            <!-- 与父 pom 相同：BOM 不继承它，不写就会多出 SHA-256 和 SHA-512 两个文件 -->
+                            <checksums>required</checksums>
                         </configuration>
                     </plugin>
                 </plugins>
