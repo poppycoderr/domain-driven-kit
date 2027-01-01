@@ -2,8 +2,11 @@ package com.ddk.job.starter;
 
 import com.ddk.job.starter.config.DdkJobAutoConfiguration;
 import com.ddk.job.starter.internal.LocalLockProvider;
+import net.javacrumbs.shedlock.core.LockConfiguration;
 import net.javacrumbs.shedlock.core.LockProvider;
+import net.javacrumbs.shedlock.core.SimpleLock;
 import net.javacrumbs.shedlock.provider.redis.spring.RedisLockProvider;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -16,7 +19,10 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.scheduling.annotation.ScheduledAnnotationBeanPostProcessor;
-import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -98,6 +104,34 @@ class DdkJobAutoConfigurationTest {
 
         @Scheduled(cron = "0 0 0 1 1 *")
         void everyInstance() {
+        }
+    }
+
+    @Test
+    @DisplayName("锁名里的方法参数只是文本，参数值里的表达式不会被执行")
+    void argumentsInLockNamesAreNotEvaluated() {
+        runner.withUserConfiguration(RecordingLockProvider.class, TenantJob.class).run(context -> {
+            context.getBean(TenantJob.class).rebuild("#{1+1}");
+
+            assertThat(context.getBean(RecordingLockProvider.class).names).containsExactly("rebuild-#{1+1}");
+        });
+    }
+
+    static class TenantJob {
+
+        @SchedulerLock(name = "rebuild-#{#tenant}")
+        public void rebuild(String tenant) {
+        }
+    }
+
+    static class RecordingLockProvider implements LockProvider {
+
+        private final List<String> names = new ArrayList<>();
+
+        @Override
+        public Optional<SimpleLock> lock(LockConfiguration configuration) {
+            names.add(configuration.getName());
+            return Optional.empty();
         }
     }
 

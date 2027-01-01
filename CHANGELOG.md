@@ -17,6 +17,11 @@ DDK follows [Semantic Versioning](https://semver.org/) with the usual 0.x caveat
 
 - `ddk-mybatis` and `ddk-mybatis-starter` no longer bring in `cn.hutool:hutool-core`. DDK used it in ten places, and it added 1.5 MB to every application, three times the size of DDK's own jars together. To migrate: an application whose own code imports `cn.hutool` without declaring it no longer compiles; add `cn.hutool:hutool-core` with a version, 5.8.48 being the one DDK used. Nothing else changes for applications. This is an exception to the promise that 1.x upgrades need no code or build change beyond the version; [COMPATIBILITY.md](./docs/COMPATIBILITY.md#what-is-not-stable) now says what to expect of transitive libraries.
 
+### Security
+
+- ShedLock 7.13.0 (was 7.12.0) fixes [GHSA-6wv2-wmv6-7pqg](https://github.com/lukas-krecan/ShedLock/security/advisories/GHSA-6wv2-wmv6-7pqg), rated critical: when the name of `@SchedulerLock` contains a method argument, such as `name = "rebuild-#{#tenant}"`, a Spring expression inside the argument was evaluated, so a caller who controls it could run code in the application. Fixed names, which the documentation, the examples and the generated projects use, and names from configuration are not affected. Affects every DDK release with `ddk-job-starter`; an application that cannot upgrade can manage ShedLock 7.13.0 itself.
+- springdoc 3.3.1: when the API documentation is requested concurrently, the server URL built from one request's `Host` header no longer appears in the document returned to another client. Affects DDK 1.3 and earlier, whose springdoc 3.2 line has no fix; an application can manage springdoc 3.3.1 itself.
+
 ### Changed
 
 - The default snowflake IDs come from MyBatis-Plus's `Sequence` instead of Hutool. The layout and the epoch are the same, so new IDs sort after the existing ones and old and new instances can run together. As before, a clock that steps back by less than two seconds does not stop inserts. Without `ddk.mybatis.worker-id` and `ddk.mybatis.datacenter-id`, containers now derive one of up to 1024 identities instead of 32; two instances can still get the same one, and the startup warning stays.
@@ -30,7 +35,8 @@ DDK follows [Semantic Versioning](https://semver.org/) with the usual 0.x caveat
 - With the cache starter, startup warns when `spring.data.redis.timeout` is not set. Lettuce then waits 60 seconds for each command, so while Redis is down every cached call hangs that long before it falls back to the method.
 - Startup warns about three settings that go wrong without a trace: `ddk.event.maintenance` without Spring Modulith's staleness check, which leaves the events of a killed instance undelivered; `@SchedulerLock` jobs without a minimum lock time, which can run the same round on two instances; and a RocketMQ topic that does not exist when its consumer starts, which delays the first messages by 30 seconds. Each warning names the setting to change. No default changes.
 - A round of event maintenance that fills its batch says so and names `resubmit-batch-size`, which limits how fast a backlog is worked off.
-- springdoc 3.3.0 (from 3.2.1). In Kotlin applications, a property with a default value is now optional in request schemas, and a schema used for both requests and responses gets a copy with the `Request` suffix; `springdoc.model-converters.kotlin-request-schema-customizer.enabled=false` keeps the old documents. Java applications see only fixes.
+- springdoc 3.3.1 (from 3.2.1). In Kotlin applications, a property with a default value is now optional in request schemas, and a schema used for both requests and responses gets a copy with the `Request` suffix; `springdoc.model-converters.kotlin-request-schema-customizer.enabled=false` keeps the old documents. Java applications see only fixes.
+- MapStruct 1.7.0 (from 1.6.3) and Okio 3.19.0 (from 3.18.2). DDK brings the MapStruct annotations only; an application that also moves its `mapstruct-processor` to 1.7.0 should read the behavior changes in MapStruct's release notes, such as how update methods treat a `null` collection.
 - Redisson stays on 4.8 in 1.x, because 4.9 moved a public type to another package. The concurrency starter's README describes a watchdog defect that 4.9 fixes, how a lease time avoids it, and how an application can use 4.9.
 
 ### Fixed
