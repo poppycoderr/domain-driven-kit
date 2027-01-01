@@ -75,7 +75,7 @@ jMolecules 和 DDK 不冲突，但 DDK 也没有为它做适配。`ddk-core` 只
 
 DDK 从 0.10.0 起发布在 Maven 中央仓库，groupId 是 `com.domaindrivenkit`。环境要求：JDK 21+、Maven 3.9+、Spring Boot 4.2.x。
 
-**1.3.0** 已发布：DDK 基于 Spring Boot 4.2、Spring AI 2.1 和 Spring Modulith 2.2 构建。从 1.2.x 升级时，把 Spring Boot 父 pom 和 DDK 版本一起改，不需要迁移。1.0 起破坏性变更只出现在主版本，见 [COMPATIBILITY.zh-CN.md](./docs/COMPATIBILITY.zh-CN.md)。每一步升级（包括从 0.12）见[升级指南](https://domaindrivenkit.com/ddk/upgrade)。
+**1.3.2** 已发布：修复了一个严重的安全问题，影响 `@SchedulerLock` 锁名里带方法参数的应用；还修复了事件、投影和并发 starter 的缺陷。从 1.3.0 升级只需改版本号（1.3.1 只在 GitHub 上）。DDK 1.3 基于 Spring Boot 4.2、Spring AI 2.1 和 Spring Modulith 2.2 构建。从 1.2.x 升级时，把 Spring Boot 父 pom 和 DDK 版本一起改，不需要迁移。1.0 起破坏性变更只出现在主版本，见 [COMPATIBILITY.zh-CN.md](./docs/COMPATIBILITY.zh-CN.md)。每一步升级（包括从 0.12）见[升级指南](https://domaindrivenkit.com/ddk/upgrade)。
 
 生成一个四层架构服务（三层用 `ddk-layer3-archetype`）：
 
@@ -83,7 +83,7 @@ DDK 从 0.10.0 起发布在 Maven 中央仓库，groupId 是 `com.domaindrivenki
 mvn archetype:generate \
   -DarchetypeGroupId=com.domaindrivenkit \
   -DarchetypeArtifactId=ddk-layer4-archetype \
-  -DarchetypeVersion=1.3.0 \
+  -DarchetypeVersion=1.3.2 \
   -DgroupId=com.acme \
   -DartifactId=order-service \
   -Dpackage=com.acme.order \
@@ -99,7 +99,7 @@ cd order-service && mvn verify
         <dependency>
             <groupId>com.domaindrivenkit</groupId>
             <artifactId>ddk-dependencies</artifactId>
-            <version>1.3.0</version>
+            <version>1.3.2</version>
             <type>pom</type>
             <scope>import</scope>
         </dependency>
@@ -132,10 +132,10 @@ cd order-service && mvn verify
 Maven 中央仓库上的构件用 DDK 的发布密钥签名，指纹 `02F5 D443 996C 2388 C803 9D6C AE07 FF4C 8842 56F0`（[公钥](https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x02F5D443996C2388C8039D6CAE07FF4C884256F0)）。从中央仓库下载 jar 和对应的 `.asc`，导入公钥后验签；`gpg` 应当报告签名有效，并显示这个主密钥指纹：
 
 ```bash
-curl -fsSO https://repo.maven.apache.org/maven2/com/domaindrivenkit/ddk-core/1.3.0/ddk-core-1.3.0.jar
-curl -fsSO https://repo.maven.apache.org/maven2/com/domaindrivenkit/ddk-core/1.3.0/ddk-core-1.3.0.jar.asc
+curl -fsSO https://repo.maven.apache.org/maven2/com/domaindrivenkit/ddk-core/1.3.2/ddk-core-1.3.2.jar
+curl -fsSO https://repo.maven.apache.org/maven2/com/domaindrivenkit/ddk-core/1.3.2/ddk-core-1.3.2.jar.asc
 gpg --keyserver hkps://keyserver.ubuntu.com --recv-keys 02F5D443996C2388C8039D6CAE07FF4C884256F0
-gpg --verify ddk-core-1.3.0.jar.asc ddk-core-1.3.0.jar
+gpg --verify ddk-core-1.3.2.jar.asc ddk-core-1.3.2.jar
 ```
 
 [GitHub Release](https://github.com/poppycoderr/domain-driven-kit/releases) 上的 jar 由发布工作流构建，附有构建来源证明：`gh attestation verify <jar> --repo poppycoderr/domain-driven-kit`。两处的构件是同一个 tag 的两次构建。从 1.1.0 起构建可复现，发布时会核对两处的文件是否相同，所以中央仓库的 jar 和 GitHub Release 的 jar SHA-256 相同，来源证明和签名对两处都有效。1.0.x 及更早版本的 jar 互不相同：jar 和 `.asc` 要取自同一处。

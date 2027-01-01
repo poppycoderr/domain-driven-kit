@@ -83,7 +83,7 @@ DDK 只有一个版本号，但各模块经受的验证并不一样。每个模�
 
 ## 最新版本：1.3
 
-[1.3.0](https://github.com/poppycoderr/domain-driven-kit/releases/tag/v1.3.0) 于 2026-12-20 发布。**目标：迁到 Spring Boot 4.2，赶在 4.1 的开源支持 2027-07-31 结束之前。** 从 1.2.x 升级时，把 Spring Boot 父 pom 和 DDK 版本一起改，不需要迁移。
+[1.3.0](https://github.com/poppycoderr/domain-driven-kit/releases/tag/v1.3.0) 于 2026-12-20 发布。**目标：迁到 Spring Boot 4.2，赶在 4.1 的开源支持 2027-07-31 结束之前。** 从 1.2.x 升级时，把 Spring Boot 父 pom 和 DDK 版本一起改，不需要迁移。[1.3.2](https://github.com/poppycoderr/domain-driven-kit/releases/tag/v1.3.2) 修复任务 starter 所用 ShedLock 的安全问题，以及事件、投影和并发 starter 的缺陷，没有新功能。
 
 - [x] **Spring Boot 4.2、Spring AI 2.1、Spring Modulith 2.2。** 用 1.2.0 原型生成的项目升级后测试照常通过，1.2.0 写下的数据照常读取
 - [x] **保留 DDK 自己的重投上限。** 达到 `resubmit-max-attempts` 的发布仍停在 `FAILED`，已有的告警不受影响。Spring Modulith 2.2 的放弃策略是另一种选择，选用它的应用可以在 `ddk.event.publications` 里看到 `abandoned` 计数

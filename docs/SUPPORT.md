@@ -24,7 +24,7 @@ Every change runs the full test suite in CI on these versions. Other versions ma
 | Redis | 7 |
 | RocketMQ | 5.5 (server 5.5.0, client 5.5.1) |
 | Elasticsearch | 9.4 (in `ddk-mall`) |
-| Libraries DDK builds on | MyBatis-Plus 3.5.19, Redisson 4.8.0, ShedLock 7.12.0, Spring Modulith 2.2.0, Spring AI 2.1.1, springdoc 3.2.1 |
+| Libraries DDK builds on | MyBatis-Plus 3.5.19, Redisson 4.8.0, ShedLock 7.13.0, Spring Modulith 2.2.0, Spring AI 2.1.1, springdoc 3.2.1 |
 | MCP protocol | 2025-11-25, negotiated by the MCP Java SDK 2.2.1 that Spring AI 2.1.1 brings; `McpToolInvocationTest` checks it. The SDK has the 2026-07-28 revision as a separate API that Spring AI's MCP server does not use yet, so the MCP starter stays a preview |
 
 How thoroughly each module is verified, and its known limits, is in the [support matrix](./ROADMAP.md#support-status). The parts that stay experimental in 1.0, such as the MCP starter and the projection SPI, are listed in [COMPATIBILITY.md](./COMPATIBILITY.md#experimental-in-10). The semantics on virtual threads are on the [virtual threads page](https://domaindrivenkit.com/ddk/core/virtual-threads).
