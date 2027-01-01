@@ -61,10 +61,10 @@ Integration tests for the cache starter use Testcontainers and need a running Do
 
 User documentation lives on the codesphere site (`domaindrivenkit.com/ddk/`, sources in the `poppycoderr/codesphere` repository). When a change alters behavior, configuration or public API, update the matching page there as well as the module README.
 
-<!-- shared-agent-rules:start v1 — keep this block identical (per language) in codesphere, codesphere-labs, domain-driven-kit and grounded-access -->
+<!-- shared-agent-rules:start v1 — keep this block identical (per language) in codesphere, codesphere-labs and domain-driven-kit -->
 ## Shared rules
 
-These rules are shared by the maintainer's repositories: codesphere, codesphere-labs, domain-driven-kit and grounded-access. The project-specific sections of this file add to them; where the two conflict, the project-specific section wins.
+These rules are shared by the maintainer's repositories: codesphere, codesphere-labs and domain-driven-kit. The project-specific sections of this file add to them; where the two conflict, the project-specific section wins.
 
 ### Working language
 
@@ -103,7 +103,7 @@ These rules are shared by the maintainer's repositories: codesphere, codesphere-
 Each repository uses one of two modes. The project-specific section states which.
 
 - **Direct mode** (codesphere, codesphere-labs): commit to the default branch. No feature branches and no pull requests.
-- **Pull request mode** (domain-driven-kit, grounded-access):
+- **Pull request mode** (domain-driven-kit):
   - Never commit directly to `main`. Branch from the latest `main` as `<type>/<short-description>`, for example `feat/policy-compiler` or `docs/threat-model`. Don't use tool-specific prefixes such as `codex/` or `claude/`.
   - A branch contains only its own change. Resolve conflicts by rebasing onto `main`; merges are rebase-only.
   - Once the required checks pass, merge your own PR with a rebase merge and delete the branch. This applies to the maintainer's public and private repositories alike. Publishing a release or running a deployment still needs explicit instruction.
