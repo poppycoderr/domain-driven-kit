@@ -126,7 +126,7 @@ public final class CommonArchRules {
             .allowEmptyShould(true);
 
     /**
-     * 与 {@link #DOMAIN_MUST_NOT_DEPEND_ON_FRAMEWORKS} 相同，另外禁止项目自己指定的包，例如公司内部的 SDK、旧系统的客户端。
+     * 与 {@link #DOMAIN_MUST_NOT_DEPEND_ON_FRAMEWORKS DOMAIN_MUST_NOT_DEPEND_ON_FRAMEWORKS} 相同，另外禁止项目自己指定的包，例如公司内部的 SDK、旧系统的客户端。
      *
      * @param extraPackages ArchUnit 的包写法，例如 {@code "com.acme.legacy.."}
      */
